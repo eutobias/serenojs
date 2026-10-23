@@ -15,6 +15,8 @@
     "build:admin": "vite build --config packages/serenojs/vite.admin.config.ts",
     "build:package": "pnpm --filter @eutobias/serenojs build",
     "build:create": "pnpm --filter create-start-serenojs build",
+    "pack:create": "pnpm --filter create-start-serenojs pack",
+    "publish:create": "pnpm --filter create-start-serenojs publish",
     "test": "pnpm build:admin && pnpm --filter @eutobias/serenojs test",
     "test:coverage": "pnpm build:admin && pnpm --filter @eutobias/serenojs test:coverage",
     "pack:package": "pnpm build:package && pnpm build:admin && pnpm --filter @eutobias/serenojs pack",

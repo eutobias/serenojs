@@ -118,10 +118,13 @@ pnpm dev                          # builds the package + admin, runs the starter
 ## Publishing
 
 ```sh
-pnpm build:create
-pnpm --filter create-start-serenojs pack
-pnpm --filter create-start-serenojs publish
+pnpm pack:create      # build + tarball, for inspection
+pnpm publish:create   # build + publish to npm
 ```
 
-`prepack` builds `dist/` automatically. The published tarball contains `dist/`,
-the template and this README.
+Both scripts live in the monorepo root. `prepack` builds `dist/`
+automatically. The published tarball contains `dist/`, the template and this
+README.
+
+Publish `@eutobias/serenojs` first: the template depends on the published
+version (`^0.1.1` after the scaffold rewrite).
