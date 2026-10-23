@@ -52,7 +52,7 @@ test("scaffolds a project without installing or initializing git", async () => {
   );
 
   assert.equal(pkg.name, "my-app");
-  assert.equal(pkg.dependencies["@eutobias/serenojs"], "^0.1.0");
+  assert.equal(pkg.dependencies["@eutobias/serenojs"], "^0.1.1");
   assert.equal(pkg.devDependencies?.tailwindcss, undefined);
   assert.equal(pkg.dependencies?.["react-icons"], undefined);
   assert.equal(
