@@ -155,13 +155,13 @@ const en: Dictionary = {
   "users.networkRemove": "Network error while removing the user.",
 
   "backup.title": "Backup",
-  "backup.subtitle": "Download or restore the database and system images.",
+  "backup.subtitle": "Download or restore schemas, database and system images.",
   "backup.refresh": "Refresh",
   "backup.downloadCurrent": "Download current",
   "backup.restoreAction": "Restore",
   "backup.create": "Create backup",
   "backup.description":
-    "The backup bundles a consistent SQLite snapshot and every file under public/images and public/files. Restoring replaces the current database and rewrites the images.",
+    "The backup bundles the collection schemas, a consistent SQLite snapshot and every file under public/images and public/files. Restoring rewrites the schema modules, replaces the current database and rewrites the images.",
   "backup.file": "File",
   "backup.size": "Size",
   "backup.download": "Download",
@@ -310,13 +310,13 @@ const pt: Dictionary = {
   "users.networkRemove": "Erro de rede ao remover o usuário.",
 
   "backup.title": "Backup",
-  "backup.subtitle": "Baixe ou restaure o banco de dados e as imagens do sistema.",
+  "backup.subtitle": "Baixe ou restaure os schemas, o banco de dados e as imagens do sistema.",
   "backup.refresh": "Atualizar",
   "backup.downloadCurrent": "Baixar atual",
   "backup.restoreAction": "Restaurar",
   "backup.create": "Criar backup",
   "backup.description":
-    "O backup reúne um snapshot consistente do banco SQLite e todos os arquivos de public/images e public/files. Restaurar substitui o banco atual e regrava as imagens.",
+    "O backup reúne os schemas das coleções, um snapshot consistente do banco SQLite e todos os arquivos de public/images e public/files. Restaurar regrava os módulos de schema, substitui o banco atual e regrava as imagens.",
   "backup.file": "Arquivo",
   "backup.size": "Tamanho",
   "backup.download": "Baixar",

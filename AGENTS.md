@@ -216,15 +216,22 @@ owns the full flow.
 
 ## Backup
 
-- `core/backup.server.ts` bundles a consistent SQLite snapshot (`VACUUM INTO`)
-  plus `public/images` and `public/files` into a gzip JSON archive
-  (`<name>.serenojs`, base64 assets).
+- `core/backup.server.ts` bundles the collection schemas, a consistent SQLite
+  snapshot (`VACUUM INTO`) plus `public/images` and `public/files` into a gzip
+  JSON archive (`<name>.serenojs`, base64 assets).
 - API (protected): `GET /backup` lists, `GET /backup?name=` downloads,
   `GET /backup?latest=1` creates + downloads, `POST /backup` stores,
   `PUT /backup` restores the raw body, `DELETE /backup?name=` removes.
-- Restore copies tables into the live connection inside a transaction (never
-  swaps the file), then rewrites assets. Restored tokens can invalidate the
+- Restore writes the schema modules back to `schemas.path` (default
+  `src/schemas`) via `core/schema-codegen.server.ts`, copies tables into the
+  live connection inside a transaction (never swaps the file), then rewrites
+  assets. Tables/columns/indexes present only in the backup are recreated
+  before the data is copied. Older archives without embedded schemas have the
+  descriptors inferred from the database. Restored tokens can invalidate the
   current session.
+- Restored descriptors are also applied to the in-memory runtime, so the admin
+  reflects them after reload; host Waku pages still need a rebuild to consume
+  the rewritten TypeScript.
 - Scheduler starts from `createCmsMiddleware`; runs on startup if overdue and
   every `backup.intervalHours` (default 24), keeping `backup.keep` (default 10).
   Disable with `ADMIN_BACKUP=false` or `backup.enabled: false`.

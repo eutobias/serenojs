@@ -40,8 +40,8 @@ consumed by any frontend.
 - **Authentication** — opaque cookie sessions (no JWT), rotating refresh tokens,
   user management and CSRF protection for unsafe requests.
 - **Media uploads** — type/size validation, safe file serving and media lists.
-- **Backups** — consistent SQLite snapshot plus assets in a single archive, with
-  restore and an optional periodic scheduler.
+- **Backups** — collection schemas, a consistent SQLite snapshot and assets in
+  a single archive, with restore and an optional periodic scheduler.
 
 ## Stack / requirements
 
@@ -121,6 +121,7 @@ export default defineCmsConfig({
   media: { path: "/media" },
   files: { path: "/files" },
   backup: { path: "/backup", enabled: true, intervalHours: 24, keep: 10 },
+  schemas: { path: "src/schemas" },
   db: { path: ".data/admin.db" },
 });
 ```
@@ -221,6 +222,7 @@ can render them directly. For localized content, parse the nested values:
 | `backup.enabled` | `true` | Enable the periodic backup scheduler |
 | `backup.intervalHours` | `24` | Scheduler interval |
 | `backup.keep` | `10` | Number of stored backups to keep |
+| `schemas.path` | `"src/schemas"` | Host directory where restore writes the schema modules |
 | `db.path` | `".data/admin.db"` | SQLite file path |
 
 The package also reads these environment variables:
@@ -485,10 +487,12 @@ extensions are always blocked. The default maximum size is 10 MB unless
 | `PUT` | `/backup` | Restore a raw `.serenojs` archive body |
 | `DELETE` | `/backup?name=<file>` | Delete a stored backup |
 
-All backup endpoints require authentication. A backup contains a consistent
-SQLite snapshot plus files under `public/images` and `public/files`. Restoring
+All backup endpoints require authentication. A backup contains the collection
+schemas (`src/schemas`), a consistent SQLite snapshot plus files under
+`public/images` and `public/files`. Restoring rewrites the schema modules,
 replaces the live tables in a transaction and rewrites assets; it may invalidate
-the current session.
+the current session. Backups created by older versions without embedded schemas
+have their descriptors reconstructed from the database tables.
 
 ## API examples
 

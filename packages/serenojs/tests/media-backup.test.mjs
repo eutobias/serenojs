@@ -11,6 +11,8 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { gunzipSync, gzipSync } from "node:zlib";
 
 const originalCwd = process.cwd();
 const dir = mkdtempSync(join(tmpdir(), "serenojs-media-"));
@@ -252,6 +254,16 @@ test("creates, lists, downloads, restores and deletes backups", async () => {
   const manifest = (await restored.json()).manifest;
   assert.equal(manifest.format, "serenojs-backup");
   assert.ok(manifest.assets >= 1);
+  assert.equal(manifest.schemas, 3);
+  const schemaDir = join(dir, "src", "schemas");
+  assert.match(
+    readFileSync(join(schemaDir, "posts.ts"), "utf8"),
+    /export const posts: CollectionDef/,
+  );
+  assert.match(
+    readFileSync(join(schemaDir, "index.ts"), "utf8"),
+    /from "\.\/posts"/,
+  );
   assert.equal((await request(`/api/posts/${postId}`)).status, 200);
   assert.equal(readFileSync(join(publicDir, "images", "logo.txt"), "utf8"), "logo-asset");
 
@@ -262,6 +274,57 @@ test("creates, lists, downloads, restores and deletes backups", async () => {
   assert.equal(deleted.status, 200);
   const empty = await request("/backup", { headers: { cookie } });
   assert.equal((await empty.json()).backups.length, 0);
+});
+
+test("restore recreates backup tables and columns missing live", async () => {
+  const payload = JSON.parse(gunzipSync(backupBuffer).toString("utf8"));
+  const sourcePath = join(dir, "crafted.db");
+  writeFileSync(sourcePath, Buffer.from(payload.database, "base64"));
+
+  const source = new DatabaseSync(sourcePath);
+  source.exec("PRAGMA journal_mode = DELETE");
+  source.exec(
+    "CREATE TABLE c_extra (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)",
+  );
+  source.exec("INSERT INTO c_extra (name) VALUES ('from-backup')");
+  source.exec("ALTER TABLE c_posts ADD COLUMN extra TEXT");
+  source.exec("UPDATE c_posts SET extra = 'column-restored'");
+  source.close();
+
+  const database = readFileSync(sourcePath).toString("base64");
+  const { schemas: _discarded, ...legacyPayload } = payload;
+  const crafted = gzipSync(
+    Buffer.from(JSON.stringify({ ...legacyPayload, database }), "utf8"),
+  );
+
+  const restored = await request("/backup", {
+    method: "PUT",
+    headers: { cookie, "content-type": "application/gzip" },
+    body: crafted,
+  });
+  assert.equal(restored.status, 200);
+
+  const schemaDir = join(dir, "src", "schemas");
+  assert.match(
+    readFileSync(join(schemaDir, "extra.ts"), "utf8"),
+    /export const extra: CollectionDef/,
+  );
+  assert.match(
+    readFileSync(join(schemaDir, "index.ts"), "utf8"),
+    /from "\.\/extra"/,
+  );
+
+  const live = new DatabaseSync(process.env.ADMIN_DB_PATH, { readOnly: true });
+  try {
+    const extra = live.prepare("SELECT name FROM c_extra").get();
+    assert.equal(extra.name, "from-backup");
+    const post = live
+      .prepare("SELECT extra FROM c_posts WHERE id = ?")
+      .get(postId);
+    assert.equal(post.extra, "column-restored");
+  } finally {
+    live.close();
+  }
 });
 
 test("rejects invalid backup requests", async () => {
