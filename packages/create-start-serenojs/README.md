@@ -74,7 +74,7 @@ my-app/
 ```
 
 The generated `package.json` uses the published `@eutobias/serenojs` range;
-`workspace:` specs from the monorepo template are rewritten automatically.
+legacy `workspace:` specs are still normalized when present.
 
 If a git repository is requested, the CLI runs `git init`, stages the files and
 attempts an initial commit. The commit is skipped silently when git user

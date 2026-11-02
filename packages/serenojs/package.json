@@ -1,6 +1,6 @@
 {
   "name": "@eutobias/serenojs",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "SerenoJS — schema-driven CMS for Waku: auto-generated admin SPA + Hono REST API.",
   "type": "module",
   "license": "MIT",
