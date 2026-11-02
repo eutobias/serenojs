@@ -1,0 +1,2 @@
+minimumReleaseAgeExclude:
+  - '@eutobias/serenojs@0.1.2'
