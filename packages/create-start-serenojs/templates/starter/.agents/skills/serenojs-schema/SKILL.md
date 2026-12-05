@@ -40,14 +40,14 @@ forms, API handlers and validation from the descriptors.
 ```ts
 import type { CollectionDef } from "@eutobias/serenojs/config";
 
-export const todos: CollectionDef = {
-  slug: "todos",          // URL + table name source (kebab-case)
-  label: "Tarefas",       // shown in admin UI
-  icon: "box",            // optional Feather icon name (see registry below)
+export const showcase: CollectionDef = {
+  slug: "showcase",       // URL + table name source (kebab-case)
+  label: "Showcase",      // shown in admin UI
+  icon: "layout",         // optional Feather icon name (see registry below)
   description: "...",     // optional
   standalone: false,      // true = single-record collection
   locales: ["pt", "en"],  // omit to fall back to [defaultLocale]
-  list: ["id", "title", "done"],  // list-view columns; omit = all fields
+  list: ["id", "title", "published"],  // list-view columns; omit = all fields
   access: {               // per-operation API access (see below)
     read: "public",
     create: "private",
@@ -71,14 +71,14 @@ export const todos: CollectionDef = {
 - `label` is shown in the admin UI. Schema labels are **not** translated by the
   admin language selector (EN/PT) — write them in the language your editors
   use.
-- `type` must be one of the 11 field types — see `references/fields.md`.
+- `type` must be one of the 13 field types — see `references/fields.md`.
 - `required` is enforced per locale for localized fields (no fallback).
 
 ## Localization (`localized`)
 
-- Defaults to `true` for `text`, `textarea`, `email`, `list`; `false` for the
-  rest (`number`, `boolean`, `date`, `select`, `relation`, `media`,
-  `media-list`).
+- Defaults to `true` for `text`, `textarea`, `richtext`, `email`, `list`;
+  `false` for the rest (`number`, `boolean`, `date`, `select`, `relation`,
+  `media`, `media-list`).
 - Set `localized: false` to keep a text field language-independent (e.g. `slug`,
   `url`, `icon`).
 - Storage is one column per locale (`name_pt`, `name_en`); the API/form shape is
@@ -155,7 +155,7 @@ Never use emoji/unicode glyphs. Unknown names fall back to `grid`.
 - Assuming `write` exists as an access key — it was replaced by
   `create`/`update`/`delete`.
 - Setting a relation `to` slug that isn't registered.
-- Using a field type outside the 11 supported types.
+- Using a field type outside the 13 supported types.
 - Hardcoding the API prefix (`/api`) in frontend code — paths come from the config.
 - Expecting schema labels to be translated by the admin UI language selector.
 

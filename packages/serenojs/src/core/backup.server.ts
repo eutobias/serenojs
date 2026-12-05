@@ -25,6 +25,7 @@ import {
   type SchemaWriteResult,
 } from "./schema-codegen.server.js";
 import { configureCms, getCmsConfig } from "../runtime.js";
+import { isMediaUrl } from "./media.js";
 import type { CollectionDef, FieldDef, FieldType } from "./types.js";
 
 export const BACKUP_FORMAT = "serenojs-backup";
@@ -472,10 +473,25 @@ function inferFieldType(sqlType: string, samples: unknown[]): FieldType {
               (entry) =>
                 Boolean(entry) &&
                 typeof entry === "object" &&
-                typeof (entry as { url?: unknown }).url === "string",
+                !Array.isArray(entry) &&
+                typeof (entry as { url?: unknown }).url === "string" &&
+                isMediaUrl((entry as { url: string }).url) &&
+                Object.keys(entry as Record<string, unknown>).every((key) =>
+                  ["url", "alt", "primary"].includes(key),
+                ),
             )
           ) {
             return "media-list";
+          }
+          if (
+            parsed.every(
+              (entry) =>
+                Boolean(entry) &&
+                typeof entry === "object" &&
+                !Array.isArray(entry),
+            )
+          ) {
+            return "object-list";
           }
           if (parsed.every((entry) => typeof entry === "string")) {
             return "list";
@@ -487,6 +503,57 @@ function inferFieldType(sqlType: string, samples: unknown[]): FieldType {
     }
   }
   return "text";
+}
+
+/** Approximate type of a value found inside an inferred `object-list`. */
+function inferScalarType(samples: unknown[]): FieldType {
+  if (samples.length > 0 && samples.every((value) => typeof value === "boolean")) {
+    return "boolean";
+  }
+  if (samples.length > 0 && samples.every((value) => typeof value === "number")) {
+    return "number";
+  }
+  if (
+    samples.length > 0 &&
+    samples.every(
+      (value) =>
+        Array.isArray(value) &&
+        value.every((entry) => typeof entry === "string"),
+    )
+  ) {
+    return "list";
+  }
+  return "text";
+}
+
+/** Reconstruct the subfields of an inferred `object-list` from raw samples. */
+function inferObjectFields(samples: unknown[]): FieldDef[] {
+  const values = new Map<string, unknown[]>();
+  for (const sample of samples) {
+    if (typeof sample !== "string") continue;
+    try {
+      const parsed: unknown = JSON.parse(sample);
+      if (!Array.isArray(parsed)) continue;
+      for (const entry of parsed) {
+        if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+        for (const [key, value] of Object.entries(
+          entry as Record<string, unknown>,
+        )) {
+          const list = values.get(key) ?? [];
+          if (value !== null && value !== undefined) list.push(value);
+          values.set(key, list);
+        }
+      }
+    } catch {
+      // Not JSON; ignore this sample.
+    }
+  }
+  return [...values.entries()].map(([name, entries]) => ({
+    name,
+    label: humanize(name),
+    type: inferScalarType(entries),
+    localized: false,
+  }));
 }
 
 /**
@@ -557,12 +624,22 @@ function inferSchemas(
     const fields: FieldDef[] = [];
     const usedLocales = new Set<string>();
     for (const group of groups.values()) {
-      fields.push({
+      const type = inferFieldType(group.sqlType, group.samples.slice(0, 50));
+      const field: FieldDef = {
         name: group.base,
         label: humanize(group.base),
-        type: inferFieldType(group.sqlType, group.samples.slice(0, 50)),
+        type,
         localized: group.localized,
-      });
+      };
+      if (type === "object-list") {
+        const inferred = inferObjectFields(group.samples.slice(0, 50));
+        if (inferred.length > 0) {
+          field.fields = inferred;
+        } else {
+          field.type = "text";
+        }
+      }
+      fields.push(field);
       for (const code of group.locales) usedLocales.add(code);
     }
 

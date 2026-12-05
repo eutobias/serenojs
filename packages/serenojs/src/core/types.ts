@@ -24,6 +24,7 @@ export type FieldType =
   | "text"
   | "email"
   | "textarea"
+  | "richtext"
   | "number"
   | "boolean"
   | "select"
@@ -31,7 +32,8 @@ export type FieldType =
   | "relation"
   | "media"
   | "media-list"
-  | "list";
+  | "list"
+  | "object-list";
 
 export type SelectOption = {
   label: string;
@@ -73,10 +75,17 @@ export type FieldDef = {
   /** Only for `media` fields. Maximum upload size in bytes. */
   maxSize?: number;
   /**
+   * Only for `object-list` fields. Subfields of each stored object. Supported
+   * types: `text`, `email`, `textarea`, `number`, `boolean`, `select`,
+   * `date` and `list`. Subfields are never localized individually.
+   */
+  fields?: FieldDef[];
+  /**
    * Whether the field is stored per locale (`name_pt`, `name_en`). When
    * omitted it defaults to `true` for editorial types (`text`, `textarea`,
-   * `email`, `list`) and `false` for structural ones. Set explicitly to force
-   * a text field (e.g. `slug`, `icon`) to stay language-independent.
+   * `richtext`, `email`, `list`) and `false` for structural ones. Set
+   * explicitly to force a text field (e.g. `slug`, `icon`) to stay
+   * language-independent.
    */
   localized?: boolean;
   defaultValue?: string | number | boolean;
@@ -147,6 +156,11 @@ export type MediaItem = {
   primary?: boolean;
 };
 
+/** A single entry of an `object-list` field, keyed by subfield name. */
+export type ObjectItem = {
+  [field: string]: FieldValue;
+};
+
 /** An ordered list of translated values, keyed by locale code. */
 export type LocalizedValue = {
   [locale: string]: FieldValue;
@@ -161,6 +175,7 @@ export type FieldValue =
   | number[]
   | string[]
   | MediaItem[]
+  | ObjectItem[]
   | LocalizedValue;
 
 /** An option shown by a relation control and used to render labels. */

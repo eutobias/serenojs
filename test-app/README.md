@@ -104,7 +104,7 @@ To add a content type:
    the new collection automatically.
 
 Supported field types: `text`, `email`, `textarea`, `number`, `boolean`,
-`select`, `date`, `relation`, `media`, `media-list` and `list`.
+`select`, `date`, `relation`, `media`, `media-list`, `list`, `object-list` and `richtext`.
 
 Collections are private by default for writes. `access` controls each API
 operation (`read`, `create`, `update`, `delete`); the demo opens everything up:

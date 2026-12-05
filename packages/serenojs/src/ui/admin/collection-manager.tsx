@@ -191,6 +191,7 @@ export const CollectionManager = ({
         field,
         valueForLocale(collection, field, row),
         relationOptions[field.name] ?? [],
+        locale,
       ),
   });
 

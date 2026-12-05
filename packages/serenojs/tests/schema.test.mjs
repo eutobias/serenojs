@@ -30,9 +30,16 @@ const posts = {
   fields: [
     { name: "title", label: "Title", type: "text", required: true },
     { name: "slug", label: "Slug", type: "text", localized: false },
+    { name: "body", label: "Body", type: "richtext" },
     { name: "views", label: "Views", type: "number", min: 0 },
     { name: "author", label: "Author", type: "relation", relation: { to: "authors", type: "one-to-one" } },
     { name: "contributors", label: "Contributors", type: "relation", relation: { to: "authors", type: "many-to-many" } },
+    {
+      name: "links",
+      label: "Links",
+      type: "object-list",
+      fields: [{ name: "label", label: "Label", type: "text" }],
+    },
   ],
 };
 
@@ -58,7 +65,8 @@ test("resolves collection locales and localization defaults", () => {
 
   assert.equal(isLocalizedField(posts, posts.fields[0]), true);
   assert.equal(isLocalizedField(posts, posts.fields[1]), false);
-  assert.equal(isLocalizedField(posts, posts.fields[2]), false);
+  assert.equal(isLocalizedField(posts, posts.fields[2]), true);
+  assert.equal(isLocalizedField(posts, posts.fields[3]), false);
 });
 
 test("reads localized values", () => {
@@ -72,18 +80,21 @@ test("builds empty values with defaults per locale", () => {
   const values = emptyValues(posts);
   assert.deepEqual(values.title, { pt: "", en: "" });
   assert.equal(values.slug, "");
+  assert.deepEqual(values.body, { pt: "", en: "" });
   assert.equal(values.views, 0);
   assert.equal(values.author, null);
   assert.deepEqual(values.contributors, []);
+  assert.deepEqual(values.links, []);
 });
 
 test("derives labels, table names and relation helpers", () => {
   assert.equal(tableName("posts"), "c_posts");
   assert.equal(tableName("my-post"), "c_my_post");
-  assert.equal(relationIsOne(posts.fields[3]), true);
-  assert.equal(relationIsMany(posts.fields[3]), false);
-  assert.equal(relationIsMany(posts.fields[4]), true);
-  assert.equal(fieldDefault(posts.fields[2]), 0);
+  assert.equal(relationIsOne(posts.fields[4]), true);
+  assert.equal(relationIsMany(posts.fields[4]), false);
+  assert.equal(relationIsMany(posts.fields[5]), true);
+  assert.equal(fieldDefault(posts.fields[3]), 0);
+  assert.deepEqual(fieldDefault(posts.fields[6]), []);
   assert.equal(itemLabel(posts, { id: 7, title: { pt: "Olá", en: "Hello" } }), "Olá");
   assert.equal(itemLabel(posts, { id: 7 }), "#7");
 });

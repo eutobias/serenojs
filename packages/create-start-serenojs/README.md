@@ -65,9 +65,9 @@ my-app/
   .agents/
     skills/           # coding-agent skills (e.g. serenojs-schema)
   src/
-    schemas/          # todos example collection + locales
+    schemas/          # field-showcase collection + locales
     middleware/       # mounts the SerenoJS Hono app
-    pages/            # todos example app
+    pages/            # field-showcase app
     styles.css        # example app styles
   public/
   README.md
@@ -87,9 +87,10 @@ single source of truth for the starter app — it is not copied from another
 directory. The same folder is a pnpm workspace package (`serenojs-starter`) so
 it can be developed and built in this repository.
 
-The starter includes a small example app (todos CRUD) that consumes the public
-REST API. You are free to use any component library or styling solution; the
-admin panel brings its own bundled styles and is not affected by the host app.
+The starter includes a small example app that renders a collection with one
+field of every type and consumes the public REST API. You are free to use any
+component library or styling solution; the admin panel brings its own bundled
+styles and is not affected by the host app.
 
 Template-only files:
 
@@ -127,4 +128,4 @@ automatically. The published tarball contains `dist/`, the template and this
 README.
 
 Publish `@eutobias/serenojs` first: the template depends on the published
-version (`^0.1.1` after the scaffold rewrite).
+version (`^0.1.4` after the scaffold rewrite).

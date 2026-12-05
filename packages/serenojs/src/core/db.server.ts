@@ -24,6 +24,7 @@ import type {
   Item,
   ListResult,
   MediaItem,
+  ObjectItem,
 } from "./types.js";
 
 import { getCmsConfig } from "../runtime.js";
@@ -269,6 +270,15 @@ function serialize(field: FieldDef, value: FieldValue): string | number | null {
         .filter(Boolean);
       return entries.length > 0 ? JSON.stringify(entries) : null;
     }
+    case "object-list": {
+      const items = Array.isArray(value)
+        ? value.filter(
+            (entry): entry is ObjectItem =>
+              Boolean(entry) && typeof entry === "object" && !Array.isArray(entry),
+          )
+        : [];
+      return items.length > 0 ? JSON.stringify(items) : null;
+    }
     default:
       return String(value);
   }
@@ -308,6 +318,20 @@ function parseStringList(raw: unknown): string[] {
   }
 }
 
+function parseObjectList(raw: unknown): ObjectItem[] {
+  if (typeof raw !== "string" || !raw.trim()) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (entry): entry is ObjectItem =>
+        Boolean(entry) && typeof entry === "object" && !Array.isArray(entry),
+    );
+  } catch {
+    return [];
+  }
+}
+
 /** Decode a single raw column value into a field value. */
 function decodeFieldValue(field: FieldDef, raw: unknown): FieldValue {
   switch (field.type) {
@@ -325,6 +349,8 @@ function decodeFieldValue(field: FieldDef, raw: unknown): FieldValue {
       return parseMediaList(raw);
     case "list":
       return parseStringList(raw);
+    case "object-list":
+      return parseObjectList(raw);
     default:
       return raw === null || raw === undefined ? "" : String(raw);
   }
@@ -402,7 +428,14 @@ export function listItems(
   const search = q.trim();
   if (search) {
     const searchColumns = storedColumns(collection).filter((entry) =>
-      ["text", "email", "textarea", "select", "date"].includes(entry.field.type),
+      [
+        "text",
+        "email",
+        "textarea",
+        "richtext",
+        "select",
+        "date",
+      ].includes(entry.field.type),
     );
     if (searchColumns.length > 0) {
       where =

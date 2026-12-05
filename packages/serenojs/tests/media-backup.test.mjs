@@ -327,6 +327,52 @@ test("restore recreates backup tables and columns missing live", async () => {
   }
 });
 
+test("infers object-list fields from archives without schemas", async () => {
+  const payload = JSON.parse(gunzipSync(backupBuffer).toString("utf8"));
+  const sourcePath = join(dir, "object-list.db");
+  writeFileSync(sourcePath, Buffer.from(payload.database, "base64"));
+
+  const source = new DatabaseSync(sourcePath);
+  source.exec("PRAGMA journal_mode = DELETE");
+  source.exec("ALTER TABLE c_posts ADD COLUMN links TEXT");
+  source.exec("ALTER TABLE c_posts ADD COLUMN website TEXT");
+  source
+    .prepare("UPDATE c_posts SET links = ?, website = ?")
+    .run(
+      JSON.stringify([{ label: "Docs", url: "https://example.com" }]),
+      JSON.stringify([{ url: "https://example.com" }]),
+    );
+  source.close();
+
+  const database = readFileSync(sourcePath).toString("base64");
+  const { schemas: _discarded, ...legacyPayload } = payload;
+  const crafted = gzipSync(
+    Buffer.from(JSON.stringify({ ...legacyPayload, database }), "utf8"),
+  );
+
+  const restored = await request("/backup", {
+    method: "PUT",
+    headers: { cookie, "content-type": "application/gzip" },
+    body: crafted,
+  });
+  assert.equal(restored.status, 200);
+
+  const schemaDir = join(dir, "src", "schemas");
+  const schema = readFileSync(join(schemaDir, "posts.ts"), "utf8");
+  assert.match(schema, /"type": "object-list"/);
+  assert.match(schema, /"name": "label"/);
+  assert.match(schema, /"name": "url"/);
+  assert.match(schema, /"name": "website"[\s\S]*"type": "object-list"/);
+
+  const response = await request(`/api/posts/${postId}`);
+  assert.equal(response.status, 200);
+  const item = (await response.json()).item;
+  assert.deepEqual(item.links, [
+    { label: "Docs", url: "https://example.com" },
+  ]);
+  assert.deepEqual(item.website, [{ url: "https://example.com" }]);
+});
+
 test("rejects invalid backup requests", async () => {
   const traversal = await request("/backup?name=../test.db", { headers: { cookie } });
   assert.equal(traversal.status, 400);

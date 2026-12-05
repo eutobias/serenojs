@@ -1,13 +1,41 @@
 "use client";
 
-import { type FormEvent, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
-type Todo = {
+import { MarkdownPreview } from "@eutobias/serenojs/ui";
+
+type MediaItem = {
+  url: string;
+  alt?: string;
+  primary?: boolean;
+};
+
+type ObjectLink = {
+  label: string;
+  url?: string;
+};
+
+type ShowcaseItem = {
   id: number;
   title: string;
-  priority?: string;
-  done?: boolean;
-  dueDate?: string;
+  contactEmail?: string;
+  summary?: string;
+  body?: string;
+  rating?: number;
+  published?: boolean;
+  category?: string;
+  releaseDate?: string;
+  related?: number[];
+  cover?: string;
+  gallery?: MediaItem[];
+  features?: string[];
+  links?: ObjectLink[];
+};
+
+const categoryLabels: Record<string, string> = {
+  design: "Design",
+  engineering: "Engineering",
+  marketing: "Marketing",
 };
 
 const MONTHS = [
@@ -25,41 +53,57 @@ const MONTHS = [
   "Dec",
 ];
 
-const priorityLabels: Record<string, string> = {
-  low: "Low",
-  medium: "Medium",
-  high: "High",
-};
-
-function formatDueDate(value: string): string {
+function formatDate(value: string | undefined): string {
+  if (!value) return "—";
   const [year, month, day] = value.slice(0, 10).split("-");
   const monthName = month ? MONTHS[Number(month) - 1] : undefined;
   if (!year || !monthName || !day) return value;
   return `${monthName} ${Number(day)}, ${year}`;
 }
 
-async function readTodos(): Promise<Todo[]> {
-  const response = await fetch("/api/todos?limit=100");
+function isImage(url: string): boolean {
+  return /\.(png|jpe?g|gif|webp|avif|svg)(\?|$)/i.test(url);
+}
+
+async function readShowcase(): Promise<ShowcaseItem[]> {
+  const response = await fetch("/api/showcase?limit=100");
   if (!response.ok) throw new Error(`Request failed: ${response.status}`);
-  const json = (await response.json()) as { items?: Todo[] };
+  const json = (await response.json()) as { items?: ShowcaseItem[] };
   return json.items ?? [];
 }
 
-export default function TodosPage() {
-  const [todos, setTodos] = useState<Todo[]>([]);
+function Field({
+  label,
+  type,
+  children,
+}: {
+  label: string;
+  type: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="field">
+      <dt>
+        {label} <span className="field-type">{type}</span>
+      </dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+export default function ShowcasePage() {
+  const [items, setItems] = useState<ShowcaseItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [title, setTitle] = useState("");
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [editTitle, setEditTitle] = useState("");
 
   const load = async () => {
     setLoading(true);
     setError(null);
     try {
-      setTodos(await readTodos());
+      setItems(await readShowcase());
     } catch {
-      setError("Could not load tasks.");
+      setError("Could not load the showcase records.");
     } finally {
       setLoading(false);
     }
@@ -69,80 +113,70 @@ export default function TodosPage() {
     void load();
   }, []);
 
-  const mutate = async (
-    action: () => Promise<void>,
-    failureMessage: string,
-  ): Promise<boolean> => {
+  const createSample = async () => {
+    setBusy(true);
     setError(null);
     try {
-      await action();
-      setTodos(await readTodos());
-      return true;
+      const response = await fetch("/api/showcase", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: `SerenoJS field showcase #${items.length + 1}`,
+          contactEmail: "hello@example.com",
+          summary:
+            "A single record that exercises every SerenoJS field type: text, e-mail, textarea, richtext, number, boolean, select, date, relation, media, media-list, list and object-list.",
+          body: [
+            "## Markdown richtext",
+            "",
+            "This body is **Markdown**, edited with the GitHub toolbar and",
+            "rendered with a sanitized preview.",
+            "",
+            "> The stored value stays plain Markdown.",
+            "",
+            "- Bold, italic and headings",
+            "- Lists and task lists",
+            "- [Links](https://github.com/eutobias/serenojs)",
+          ].join("\n"),
+          rating: 5,
+          published: true,
+          category: "design",
+          releaseDate: new Date().toISOString().slice(0, 10),
+          related: items.slice(0, 2).map((item) => item.id),
+          cover: "/images/showcase.svg",
+          gallery: [
+            { url: "/images/showcase.svg", alt: "Showcase cover", primary: true },
+          ],
+          features: ["Schema-driven", "REST API", "Cookie auth", "Object lists"],
+          links: [
+            { label: "SerenoJS", url: "https://github.com/eutobias/serenojs" },
+            { label: "Waku", url: "https://waku.gg" },
+          ],
+        }),
+      });
+      if (!response.ok) throw new Error(`Request failed: ${response.status}`);
+      await load();
     } catch {
-      setError(failureMessage);
-      return false;
+      setError("Could not create the example record.");
+    } finally {
+      setBusy(false);
     }
   };
 
-  const add = async (event: FormEvent) => {
-    event.preventDefault();
-    const value = title.trim();
-    if (!value) return;
-
-    const saved = await mutate(async () => {
-      const response = await fetch("/api/todos", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: value }),
-      });
+  const remove = async (id: number) => {
+    setBusy(true);
+    setError(null);
+    try {
+      const response = await fetch(`/api/showcase/${id}`, { method: "DELETE" });
       if (!response.ok) throw new Error(`Request failed: ${response.status}`);
-    }, "Could not add the task.");
-
-    if (saved) setTitle("");
+      await load();
+    } catch {
+      setError("Could not remove the record.");
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const toggle = (todo: Todo) =>
-    mutate(async () => {
-      const response = await fetch(`/api/todos/${todo.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ done: !todo.done }),
-      });
-      if (!response.ok) throw new Error(`Request failed: ${response.status}`);
-    }, "Could not update the task.");
-
-  const remove = (id: number) =>
-    mutate(async () => {
-      const response = await fetch(`/api/todos/${id}`, { method: "DELETE" });
-      if (!response.ok) throw new Error(`Request failed: ${response.status}`);
-    }, "Could not remove the task.");
-
-  const startEdit = (todo: Todo) => {
-    setEditingId(todo.id);
-    setEditTitle(todo.title);
-  };
-
-  const saveEdit = async () => {
-    const value = editTitle.trim();
-    if (!value || editingId === null) return;
-
-    const saved = await mutate(async () => {
-      const response = await fetch(`/api/todos/${editingId}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: value }),
-      });
-      if (!response.ok) throw new Error(`Request failed: ${response.status}`);
-    }, "Could not save the task.");
-
-    if (saved) setEditingId(null);
-  };
-
-  const remaining = todos.filter((todo) => !todo.done).length;
-  const countLabel =
-    remaining === 0
-      ? "All done"
-      : `${remaining} open ${remaining === 1 ? "task" : "tasks"}`;
+  const titles = new Map(items.map((item) => [item.id, item.title]));
 
   return (
     <main className="app">
@@ -160,34 +194,33 @@ export default function TodosPage() {
       </header>
 
       <section className="intro">
-        <h1>Tasks</h1>
-        <p>A minimal CRUD app on top of the SerenoJS public API.</p>
+        <h1>Field showcase</h1>
+        <p>
+          One collection, every field type. Create a record here, then edit the
+          same content in the admin panel.
+        </p>
       </section>
 
-      <section className="panel" aria-label="Task list">
-        <form className="composer" onSubmit={(event) => void add(event)}>
-          <label htmlFor="todo-title">New task</label>
+      <section className="panel" aria-label="Showcase records">
+        <div className="composer">
+          <span className="composer-label">Schema demo</span>
           <div className="composer-row">
-            <input
-              id="todo-title"
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              placeholder="e.g. review the posts schema"
-            />
-            <button className="btn btn-primary" type="submit">
-              Add
+            <button
+              className="btn btn-primary"
+              type="button"
+              disabled={busy}
+              onClick={() => void createSample()}
+            >
+              {busy ? "Working…" : "Create example item"}
             </button>
+            <a className="btn btn-ghost" href="/admin">
+              Edit in admin
+            </a>
           </div>
           <p className="hint">
-            The task is created by the API at <code>/api/todos</code>.
+            The record is created by the public API at{" "}
+            <code>/api/showcase</code>.
           </p>
-        </form>
-
-        <div className="list-head">
-          <h2>Your tasks</h2>
-          <span className="count" aria-live="polite">
-            {loading ? "Loading" : countLabel}
-          </span>
         </div>
 
         {error ? (
@@ -202,117 +235,185 @@ export default function TodosPage() {
               Try again
             </button>
           </div>
-        ) : loading ? (
-          <div className="skeleton" role="status" aria-label="Loading tasks">
-            {[0, 1, 2].map((index) => (
+        ) : null}
+
+        <div className="list-head">
+          <h2>Records</h2>
+          <span className="count" aria-live="polite">
+            {loading ? "Loading" : error ? "—" : `${items.length} item(s)`}
+          </span>
+        </div>
+
+        {loading ? (
+          <div className="skeleton" role="status" aria-label="Loading records">
+            {[0, 1].map((index) => (
               <div className="skeleton-row" key={index} aria-hidden="true">
-                <span className="skeleton-dot" />
                 <span className="skeleton-line" />
               </div>
             ))}
           </div>
-        ) : todos.length === 0 ? (
+        ) : error ? null : items.length === 0 ? (
           <div className="state">
-            <strong>No tasks yet</strong>
-            <p>Add the first one above to see the API in action.</p>
+            <strong>No records yet</strong>
+            <p>Create the example item above to inspect every field type.</p>
           </div>
         ) : (
-          <ul className="todo-list">
-            {todos.map((todo) => {
-              const done = Boolean(todo.done);
-              const priority = todo.priority
-                ? (priorityLabels[todo.priority] ?? todo.priority)
-                : null;
-              const priorityClass =
-                todo.priority && priorityLabels[todo.priority]
-                  ? `chip chip-${todo.priority}`
-                  : "chip";
+          <div className="showcase-list">
+            {items.map((item) => (
+              <article className="showcase-card" key={item.id}>
+                <header className="showcase-head">
+                  <div>
+                    <h2>{item.title}</h2>
+                    <p className="showcase-summary">{item.summary || "—"}</p>
+                  </div>
+                  <button
+                    className="btn btn-danger btn-small"
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void remove(item.id)}
+                  >
+                    Remove
+                  </button>
+                </header>
 
-              return (
-                <li className={done ? "todo is-done" : "todo"} key={todo.id}>
-                  <label className="check">
-                    <input
-                      type="checkbox"
-                      checked={done}
-                      onChange={() => void toggle(todo)}
-                    />
-                    <span className="box" aria-hidden="true" />
-                    <span className="sr-only">
-                      {done ? "Reopen" : "Complete"} {todo.title}
+                <dl className="field-grid">
+                  <Field label="Title" type="text">
+                    {item.title || "—"}
+                  </Field>
+                  <Field label="Contact email" type="email">
+                    {item.contactEmail ? (
+                      <a href={`mailto:${item.contactEmail}`}>
+                        {item.contactEmail}
+                      </a>
+                    ) : (
+                      "—"
+                    )}
+                  </Field>
+                  <Field label="Summary" type="textarea">
+                    {item.summary || "—"}
+                  </Field>
+                  <Field label="Body" type="richtext">
+                    {item.body ? (
+                      <MarkdownPreview value={item.body} />
+                    ) : (
+                      "—"
+                    )}
+                  </Field>
+                  <Field label="Rating" type="number">
+                    {item.rating ?? "—"}
+                  </Field>
+                  <Field label="Published" type="boolean">
+                    <span className={item.published ? "chip chip-on" : "chip"}>
+                      {item.published ? "Published" : "Draft"}
                     </span>
-                  </label>
-
-                  <div className="todo-body">
-                    {editingId === todo.id ? (
-                      <input
-                        className="edit-input"
-                        value={editTitle}
-                        onChange={(event) => setEditTitle(event.target.value)}
-                        aria-label="Edit title"
-                        autoFocus
-                      />
+                  </Field>
+                  <Field label="Category" type="select">
+                    <span className="chip">
+                      {categoryLabels[item.category ?? ""] ?? item.category ?? "—"}
+                    </span>
+                  </Field>
+                  <Field label="Release date" type="date">
+                    {formatDate(item.releaseDate)}
+                  </Field>
+                  <Field label="Related items" type="relation">
+                    {(item.related ?? []).length === 0 ? (
+                      "—"
                     ) : (
-                      <span className="todo-title">{todo.title}</span>
+                      <span className="related-list">
+                        {(item.related ?? []).map((id) => (
+                          <span className="chip" key={id}>
+                            {titles.get(id) ?? `#${id}`}
+                          </span>
+                        ))}
+                      </span>
                     )}
-
-                    <div className="todo-meta">
-                      {priority ? (
-                        <span className={priorityClass}>{priority}</span>
-                      ) : null}
-                      {todo.dueDate ? (
-                        <span className="due">
-                          {formatDueDate(todo.dueDate)}
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-
-                  <div className="todo-actions">
-                    {editingId === todo.id ? (
-                      <>
-                        <button
-                          className="btn btn-small btn-primary"
-                          type="button"
-                          onClick={() => void saveEdit()}
-                        >
-                          Save
-                        </button>
-                        <button
-                          className="btn btn-small btn-ghost"
-                          type="button"
-                          onClick={() => setEditingId(null)}
-                        >
-                          Cancel
-                        </button>
-                      </>
+                  </Field>
+                  <Field label="Cover" type="media">
+                    {item.cover && isImage(item.cover) ? (
+                      <a href={item.cover} target="_blank" rel="noreferrer">
+                        <img
+                          className="media-thumb"
+                          src={item.cover}
+                          alt=""
+                        />
+                      </a>
                     ) : (
-                      <>
-                        <button
-                          className="btn btn-small btn-ghost"
-                          type="button"
-                          onClick={() => startEdit(todo)}
-                        >
-                          Edit
-                        </button>
-                        <button
-                          className="btn btn-small btn-danger"
-                          type="button"
-                          onClick={() => void remove(todo.id)}
-                        >
-                          Remove
-                        </button>
-                      </>
+                      item.cover || "—"
                     )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                  </Field>
+                  <Field label="Gallery" type="media-list">
+                    {(item.gallery ?? []).length === 0 ? (
+                      "—"
+                    ) : (
+                      <span className="gallery">
+                        {(item.gallery ?? []).map((media, index) =>
+                          isImage(media.url) ? (
+                            <img
+                              className="media-thumb"
+                              src={media.url}
+                              alt={media.alt ?? ""}
+                              key={`${media.url}-${index}`}
+                            />
+                          ) : (
+                            <a
+                              href={media.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              key={`${media.url}-${index}`}
+                            >
+                              {media.url.split("/").pop() ?? media.url}
+                            </a>
+                          ),
+                        )}
+                      </span>
+                    )}
+                  </Field>
+                  <Field label="Features" type="list">
+                    {(item.features ?? []).length === 0 ? (
+                      "—"
+                    ) : (
+                      <span className="related-list">
+                        {(item.features ?? []).map((feature, index) => (
+                          <span className="chip" key={`${feature}-${index}`}>
+                            {feature}
+                          </span>
+                        ))}
+                      </span>
+                    )}
+                  </Field>
+                  <Field label="Links" type="object-list">
+                    {(item.links ?? []).length === 0 ? (
+                      "—"
+                    ) : (
+                      <ul className="object-links">
+                        {(item.links ?? []).map((link, index) => (
+                          <li key={`${link.label}-${index}`}>
+                            {link.url ? (
+                              <a href={link.url} target="_blank" rel="noreferrer">
+                                {link.label}
+                              </a>
+                            ) : (
+                              link.label
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </Field>
+                </dl>
+              </article>
+            ))}
+          </div>
         )}
       </section>
 
       <footer className="foot">
-        Powered by <code><a href="https://www.npmjs.com/package/@eutobias/serenojs">@eutobias/serenojs</a></code>
+        Powered by{" "}
+        <code>
+          <a href="https://www.npmjs.com/package/@eutobias/serenojs">
+            @eutobias/serenojs
+          </a>
+        </code>
       </footer>
     </main>
   );

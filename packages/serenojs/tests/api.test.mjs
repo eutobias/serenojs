@@ -30,7 +30,18 @@ const posts = {
     { name: "title", label: "Title", type: "text", required: true },
     { name: "slug", label: "Slug", type: "text", required: true, localized: false },
     { name: "active", label: "Active", type: "boolean", defaultValue: false },
+    { name: "body", label: "Body", type: "richtext", localized: false },
     { name: "author", label: "Author", type: "relation", relation: { to: "authors", type: "one-to-one" } },
+    {
+      name: "links",
+      label: "Links",
+      type: "object-list",
+      localized: false,
+      fields: [
+        { name: "label", label: "Label", type: "text", required: true },
+        { name: "url", label: "URL", type: "text" },
+      ],
+    },
   ],
 };
 
@@ -141,7 +152,9 @@ test("creates, reads, updates and deletes a post", async () => {
         title: { pt: "Olá", en: "Hello" },
         slug: "hello",
         active: true,
+        body: "# Heading\n\n**bold** text",
         author: authorId,
+        links: [{ label: "Docs", url: "https://example.com" }],
       },
       cookie,
     ),
@@ -152,11 +165,17 @@ test("creates, reads, updates and deletes a post", async () => {
   assert.deepEqual(item.title, { pt: "Olá", en: "Hello" });
   assert.equal(item.slug, "hello");
   assert.equal(item.active, true);
+  assert.equal(item.body, "# Heading\n\n**bold** text");
   assert.equal(item.author, authorId);
+  assert.deepEqual(item.links, [{ label: "Docs", url: "https://example.com" }]);
 
   const fetched = await request(`/api/posts/${postId}`);
   assert.equal(fetched.status, 200);
-  assert.equal((await fetched.json()).item.slug, "hello");
+  const fetchedItem = (await fetched.json()).item;
+  assert.equal(fetchedItem.slug, "hello");
+  assert.deepEqual(fetchedItem.links, [
+    { label: "Docs", url: "https://example.com" },
+  ]);
 
   const updated = await request(
     `/api/posts/${postId}`,
@@ -170,10 +189,17 @@ test("creates, reads, updates and deletes a post", async () => {
   const updatedItem = (await updated.json()).item;
   assert.equal(updatedItem.active, false);
   assert.deepEqual(updatedItem.title, { pt: "Olá", en: "Updated" });
+  assert.deepEqual(updatedItem.links, [
+    { label: "Docs", url: "https://example.com" },
+  ]);
 
   const list = await request("/api/posts");
   assert.equal(list.status, 200);
   assert.equal((await list.json()).total, 1);
+
+  const search = await request("/api/posts?q=Heading");
+  assert.equal(search.status, 200);
+  assert.equal((await search.json()).total, 1);
 
   const relations = await request("/api/posts/relations", { headers: { cookie } });
   assert.equal(relations.status, 200);

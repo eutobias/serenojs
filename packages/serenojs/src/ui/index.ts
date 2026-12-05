@@ -5,4 +5,5 @@ export { Card } from "./card.js";
 export { Container } from "./container.js";
 export { Drawer } from "./drawer.js";
 export { FieldWrapper, inputClass } from "./field-wrapper.js";
+export { MarkdownPreview } from "./markdown-preview.js";
 export { Text } from "./text.js";

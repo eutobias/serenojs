@@ -14,10 +14,11 @@ import type {
   Item,
   ListResult,
   MediaItem,
+  ObjectItem,
   RelationOptionsMap,
 } from "./core/types.js";
 
-export type { CollectionDef, CollectionIconName, FieldDef, FieldValue, Item, ListResult, MediaItem, RelationOptionsMap };
+export type { CollectionDef, CollectionIconName, FieldDef, FieldValue, Item, ListResult, MediaItem, ObjectItem, RelationOptionsMap };
 
 /** A locale known to the admin UI. */
 export type LocaleDef = {

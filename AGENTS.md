@@ -50,13 +50,13 @@ src/
   schemas/             # HOST: SOURCE OF TRUTH for content types
     index.ts           # exports `collections`
     locales.ts         # locale registry + `defaultLocale`
-    todos.ts           # example collection
+    showcase.ts        # one field of every type
   middleware/
     serenojs.ts        # HOST: one-line mount of @eutobias/serenojs/server
     no-trailing-slash.ts
   pages/
     _layout.tsx        # root layout (static)
-    index.tsx          # public page: todos CRUD (client)
+    index.tsx          # public page: field showcase (client)
   styles.css           # public-page Tailwind entry
   pages.gen.ts         # GENERATED — do not edit
 
@@ -94,9 +94,12 @@ relative imports only.
   `configureCms(config)` at boot. Every server module reads paths/collections
   through `getCmsConfig()` / `getCollections()`.
 - **Field types** (`packages/serenojs/src/core/types.ts`): `text | email |
-  textarea | number | boolean | select | date | relation | media | media-list |
-  list`. Relations: `one-to-one` (INTEGER column), `one-to-many` /
-  `many-to-many` (join tables `r_<collection>_<field>`).
+  textarea | richtext | number | boolean | select | date | relation | media |
+  media-list | list | object-list`. `richtext` stores Markdown and uses
+  `@github/markdown-toolbar-element` plus a sanitized `marked` preview. Relations: `one-to-one` (INTEGER column), `one-to-many` /
+  `many-to-many` (join tables `r_<collection>_<field>`). `object-list` stores a
+  JSON array of objects in a TEXT column; its `fields` accept only `text`,
+  `email`, `textarea`, `number`, `boolean`, `select`, `date` and `list`.
 - **Standalone collections** (`standalone: true`) hold exactly one record. Use
   `getStandalone` / `saveStandalone`; API exposes `GET`/`PATCH /api/:collection`
   and rejects `POST`/`DELETE` with `405`.
@@ -145,9 +148,11 @@ relative imports only.
 - **Storage is one column per locale** (`name_pt`, `name_en`, ...).
   `storedColumns` expands `FieldDef` into physical columns; `migrate()` renames
   legacy `<field>` to `<field>_<default>` on startup.
-- **Which fields localize:** default `text`, `textarea`, `email`, `list`;
+- **Which fields localize:** default `text`, `textarea`, `richtext`, `email`,
+  `list`;
   override per field with `localized: true/false`. Non-editorial types never
-  localize.
+  localize. `object-list` is localized as a whole; its subfields are structural
+  and never localized individually.
 - **API/form shape is nested:** `{ "name": { "pt": "...", "en": "..." } }`.
   Partial updates only touch locales present. Required is enforced in every
   locale; errors are keyed `<field>_<locale>`.

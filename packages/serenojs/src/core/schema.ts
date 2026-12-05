@@ -8,7 +8,13 @@ import {
 import type { CollectionDef, FieldDef, FieldValue, LocalizedValue } from "./types.js";
 
 /** Field types that are localized by default. */
-const LOCALIZED_TYPES = new Set(["text", "textarea", "email", "list"]);
+const LOCALIZED_TYPES = new Set([
+  "text",
+  "textarea",
+  "richtext",
+  "email",
+  "list",
+]);
 
 /** Locales stored by a collection (falls back to the global default). */
 export function collectionLocales(collection: CollectionDef): string[] {
@@ -92,6 +98,7 @@ export function fieldDefault(field: FieldDef): FieldValue {
     case "media-list":
       return [];
     case "list":
+    case "object-list":
       return [];
     case "select":
       return field.options?.[0]?.value ?? "";
