@@ -17,7 +17,7 @@
     "build:create": "pnpm --filter create-start-serenojs build",
     "version:patch": "pnpm --filter @eutobias/serenojs version patch --no-git-tag-version && pnpm --filter create-start-serenojs version patch --no-git-tag-version",
     "pack:create": "pnpm --filter create-start-serenojs pack",
-    "publish:create": "pnpm version:patch && pnpm --filter create-start-serenojs publish",
+    "publish:create": "pnpm --filter create-start-serenojs publish",
     "test": "pnpm build:admin && pnpm --filter @eutobias/serenojs test",
     "test:coverage": "pnpm build:admin && pnpm --filter @eutobias/serenojs test:coverage",
     "pack:package": "pnpm build:package && pnpm build:admin && pnpm --filter @eutobias/serenojs pack",
