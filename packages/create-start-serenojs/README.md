@@ -65,16 +65,16 @@ my-app/
   .agents/
     skills/           # coding-agent skills (e.g. serenojs-schema)
   src/
-    schemas/          # todos example collection + locales
+    schemas/          # field-showcase collection + locales
     middleware/       # mounts the SerenoJS Hono app
-    pages/            # todos example app
+    pages/            # field-showcase app
     styles.css        # example app styles
   public/
   README.md
 ```
 
 The generated `package.json` uses the published `@eutobias/serenojs` range;
-`workspace:` specs from the monorepo template are rewritten automatically.
+legacy `workspace:` specs are still normalized when present.
 
 If a git repository is requested, the CLI runs `git init`, stages the files and
 attempts an initial commit. The commit is skipped silently when git user
@@ -87,9 +87,10 @@ single source of truth for the starter app — it is not copied from another
 directory. The same folder is a pnpm workspace package (`serenojs-starter`) so
 it can be developed and built in this repository.
 
-The starter includes a small example app (todos CRUD) that consumes the public
-REST API. You are free to use any component library or styling solution; the
-admin panel brings its own bundled styles and is not affected by the host app.
+The starter includes a small example app that renders a collection with one
+field of every type and consumes the public REST API. You are free to use any
+component library or styling solution; the admin panel brings its own bundled
+styles and is not affected by the host app.
 
 Template-only files:
 
@@ -118,10 +119,13 @@ pnpm dev                          # builds the package + admin, runs the starter
 ## Publishing
 
 ```sh
-pnpm build:create
-pnpm --filter create-start-serenojs pack
-pnpm --filter create-start-serenojs publish
+pnpm pack:create      # build + tarball, for inspection
+pnpm publish:create   # build + publish to npm
 ```
 
-`prepack` builds `dist/` automatically. The published tarball contains `dist/`,
-the template and this README.
+Both scripts live in the monorepo root. `prepack` builds `dist/`
+automatically. The published tarball contains `dist/`, the template and this
+README.
+
+Publish `@eutobias/serenojs` first: the template depends on the published
+version (`^0.1.4` after the scaffold rewrite).

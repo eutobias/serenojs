@@ -1,10 +1,12 @@
-import type { FieldDef, FieldValue, MediaItem, RelationOption } from "../../core/types.js";
+import type { FieldDef, FieldValue, MediaItem, ObjectItem, RelationOption } from "../../core/types.js";
 import { Box } from "../box.js";
 import { FieldWrapper, inputClass } from "../field-wrapper.js";
 import { Text } from "../text.js";
 import { MediaControl } from "./media-control.js";
 import { MediaListControl } from "./media-list-control.js";
 import { ListControl } from "./list-control.js";
+import { ObjectListControl } from "./object-list-control.js";
+import { RichTextControl } from "./rich-text-control.js";
 import { RelationControl } from "./relation-control.js";
 import { useI18n } from "./i18n.js";
 
@@ -15,6 +17,8 @@ export type FieldControlProps = {
   error?: string | undefined;
   disabled?: boolean | undefined;
   relationOptions?: RelationOption[] | undefined;
+  /** Optional prefix so nested/subfield controls get unique DOM ids. */
+  idPrefix?: string | undefined;
   onChange: (value: FieldValue) => void;
 };
 
@@ -28,10 +32,11 @@ export const FieldControl = ({
   error,
   disabled,
   relationOptions,
+  idPrefix,
   onChange,
 }: FieldControlProps) => {
   const { t } = useI18n();
-  const id = `field-${field.name}`;
+  const id = `${idPrefix ?? ""}field-${field.name}`;
 
   if (field.type === "media") {
     return (
@@ -67,6 +72,42 @@ export const FieldControl = ({
         error={error}
         disabled={disabled}
         onChange={onChange}
+      />
+    );
+  }
+
+  if (field.type === "richtext") {
+    return (
+      <RichTextControl
+        field={field}
+        id={id}
+        value={String(value ?? "")}
+        error={error}
+        disabled={disabled}
+        onChange={onChange}
+      />
+    );
+  }
+
+  if (field.type === "object-list") {
+    return (
+      <ObjectListControl
+        field={field}
+        value={Array.isArray(value) ? (value as ObjectItem[]) : []}
+        error={error}
+        disabled={disabled}
+        onChange={onChange}
+        renderField={(subfield, subvalue, onSubChange, subPrefix) => (
+          <FieldControl
+            key={subfield.name}
+            field={subfield}
+            collectionSlug={collectionSlug}
+            value={subvalue}
+            disabled={disabled}
+            idPrefix={subPrefix}
+            onChange={onSubChange}
+          />
+        )}
       />
     );
   }

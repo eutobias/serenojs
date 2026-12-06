@@ -1,6 +1,6 @@
 {
   "name": "serenojs-starter",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "type": "module",
   "private": true,
   "engines": {
@@ -14,7 +14,7 @@
     "typegen": "waku router typegen"
   },
   "dependencies": {
-    "@eutobias/serenojs": "workspace:^0.1.0",
+    "@eutobias/serenojs": "workspace:^0.1.4",
     "hono": "^4.12.14",
     "react": "~19.3.0",
     "react-dom": "~19.3.0",

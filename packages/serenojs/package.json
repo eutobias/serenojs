@@ -1,7 +1,7 @@
 {
   "name": "@eutobias/serenojs",
-  "version": "0.1.0",
-  "description": "SerenoJS \u2014 schema-driven CMS for Waku: auto-generated admin SPA + Hono REST API.",
+  "version": "0.1.4",
+  "description": "SerenoJS — schema-driven CMS for Waku: auto-generated admin SPA + Hono REST API.",
   "type": "module",
   "license": "MIT",
   "author": "Tobias Taurian <eutobias@gmail.com>",
@@ -76,7 +76,10 @@
     "prepack": "pnpm run build:admin && tsc -p tsconfig.build.json"
   },
   "dependencies": {
+    "@github/markdown-toolbar-element": "^2.2.3",
+    "dompurify": "^3.5.1",
     "hono": "^4.12.14",
+    "marked": "^18.4.0",
     "react-icons": "^5.7.0"
   },
   "publishConfig": {

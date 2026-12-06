@@ -14,10 +14,11 @@ import type {
   Item,
   ListResult,
   MediaItem,
+  ObjectItem,
   RelationOptionsMap,
 } from "./core/types.js";
 
-export type { CollectionDef, CollectionIconName, FieldDef, FieldValue, Item, ListResult, MediaItem, RelationOptionsMap };
+export type { CollectionDef, CollectionIconName, FieldDef, FieldValue, Item, ListResult, MediaItem, ObjectItem, RelationOptionsMap };
 
 /** A locale known to the admin UI. */
 export type LocaleDef = {
@@ -53,6 +54,8 @@ export type CmsConfig = {
     intervalHours?: number;
     keep?: number;
   };
+  /** Host directory where restore writes the restored schema modules. */
+  schemas?: { path?: string };
   db?: { path?: string };
 };
 
@@ -72,6 +75,7 @@ export type ResolvedCmsConfig = {
     intervalHours: number;
     keep: number;
   };
+  schemas: { path: string };
   db: { path: string };
 };
 
@@ -110,6 +114,7 @@ export function resolveCmsConfig(config: CmsConfig): ResolvedCmsConfig {
       intervalHours: config.backup?.intervalHours ?? 24,
       keep: config.backup?.keep ?? 10,
     },
+    schemas: { path: config.schemas?.path ?? "src/schemas" },
     db: { path: config.db?.path ?? ".data/admin.db" },
   };
 }

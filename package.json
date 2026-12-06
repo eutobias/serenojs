@@ -15,10 +15,13 @@
     "build:admin": "vite build --config packages/serenojs/vite.admin.config.ts",
     "build:package": "pnpm --filter @eutobias/serenojs build",
     "build:create": "pnpm --filter create-start-serenojs build",
+    "version:patch": "pnpm --filter @eutobias/serenojs version patch --no-git-tag-version && pnpm --filter create-start-serenojs version patch --no-git-tag-version",
+    "pack:create": "pnpm version:patch && pnpm --filter create-start-serenojs pack",
+    "publish:create": "pnpm version:patch && pnpm --filter create-start-serenojs publish",
     "test": "pnpm build:admin && pnpm --filter @eutobias/serenojs test",
     "test:coverage": "pnpm build:admin && pnpm --filter @eutobias/serenojs test:coverage",
-    "pack:package": "pnpm build:package && pnpm build:admin && pnpm --filter @eutobias/serenojs pack",
-    "publish:package": "pnpm build:package && pnpm build:admin && pnpm --filter @eutobias/serenojs publish"
+    "pack:package": "pnpm version:patch && pnpm build:package && pnpm build:admin && pnpm --filter @eutobias/serenojs pack",
+    "publish:package": "pnpm version:patch && pnpm build:package && pnpm build:admin && pnpm --filter @eutobias/serenojs publish"
   },
   "devDependencies": {
     "@rolldown/plugin-babel": "^0.2.3",

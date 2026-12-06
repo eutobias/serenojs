@@ -7,7 +7,9 @@ public/files
 .cache
 .DS_Store
 *.pem
+test-app
 
 packages/serenojs/admin-dist
 packages/create-start-serenojs/templates/starter/.data
 packages/create-start-serenojs/templates/starter/public/files
+*.tgz

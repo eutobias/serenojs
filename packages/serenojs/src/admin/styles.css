@@ -7,3 +7,155 @@
   --font-sans: ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
+
+/* Rich text toolbar */
+
+markdown-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+markdown-toolbar md-bold,
+markdown-toolbar md-header,
+markdown-toolbar md-italic,
+markdown-toolbar md-quote,
+markdown-toolbar md-link,
+markdown-toolbar md-unordered-list,
+markdown-toolbar md-ordered-list,
+markdown-toolbar md-task-list {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  border-radius: 6px;
+  color: #4b5563;
+  line-height: 0;
+  cursor: pointer;
+  user-select: none;
+}
+
+markdown-toolbar md-bold svg,
+markdown-toolbar md-header svg,
+markdown-toolbar md-italic svg,
+markdown-toolbar md-quote svg,
+markdown-toolbar md-link svg,
+markdown-toolbar md-unordered-list svg,
+markdown-toolbar md-ordered-list svg,
+markdown-toolbar md-task-list svg {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+markdown-toolbar md-bold:hover,
+markdown-toolbar md-header:hover,
+markdown-toolbar md-italic:hover,
+markdown-toolbar md-quote:hover,
+markdown-toolbar md-link:hover,
+markdown-toolbar md-unordered-list:hover,
+markdown-toolbar md-ordered-list:hover,
+markdown-toolbar md-task-list:hover,
+markdown-toolbar md-bold:focus-visible,
+markdown-toolbar md-header:focus-visible,
+markdown-toolbar md-italic:focus-visible,
+markdown-toolbar md-quote:focus-visible,
+markdown-toolbar md-link:focus-visible,
+markdown-toolbar md-unordered-list:focus-visible,
+markdown-toolbar md-ordered-list:focus-visible,
+markdown-toolbar md-task-list:focus-visible {
+  background: #e5e7eb;
+  color: #111827;
+}
+
+markdown-toolbar md-bold:focus-visible,
+markdown-toolbar md-header:focus-visible,
+markdown-toolbar md-italic:focus-visible,
+markdown-toolbar md-quote:focus-visible,
+markdown-toolbar md-link:focus-visible,
+markdown-toolbar md-unordered-list:focus-visible,
+markdown-toolbar md-ordered-list:focus-visible,
+markdown-toolbar md-task-list:focus-visible {
+  outline: 2px solid #6b7280;
+  outline-offset: 1px;
+}
+
+/* Markdown preview */
+
+.serenojs-markdown {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.serenojs-markdown > :first-child {
+  margin-top: 0;
+}
+
+.serenojs-markdown > :last-child {
+  margin-bottom: 0;
+}
+
+.serenojs-markdown h1,
+.serenojs-markdown h2,
+.serenojs-markdown h3 {
+  margin: 0.9em 0 0.35em;
+  font-weight: 650;
+  line-height: 1.25;
+}
+
+.serenojs-markdown h1 {
+  font-size: 1.35em;
+}
+
+.serenojs-markdown h2 {
+  font-size: 1.2em;
+}
+
+.serenojs-markdown h3 {
+  font-size: 1.05em;
+}
+
+.serenojs-markdown p,
+.serenojs-markdown ul,
+.serenojs-markdown ol,
+.serenojs-markdown blockquote,
+.serenojs-markdown pre {
+  margin: 0.55em 0;
+}
+
+.serenojs-markdown ul,
+.serenojs-markdown ol {
+  padding-left: 1.35em;
+}
+
+.serenojs-markdown blockquote {
+  padding-left: 0.9em;
+  border-left: 3px solid #d1d5db;
+  color: #4b5563;
+}
+
+.serenojs-markdown code {
+  padding: 0.1em 0.3em;
+  border-radius: 4px;
+  background: #f3f4f6;
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
+
+.serenojs-markdown pre {
+  overflow-x: auto;
+  padding: 0.8em;
+  border-radius: 6px;
+  background: #111827;
+  color: #f9fafb;
+}
+
+.serenojs-markdown pre code {
+  padding: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.serenojs-markdown a {
+  color: #047857;
+  text-decoration: underline;
+}

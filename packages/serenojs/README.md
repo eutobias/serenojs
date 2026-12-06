@@ -31,8 +31,9 @@ consumed by any frontend.
   and field labels from the schema are not translated.
 - **Headless-ready** — the REST API is the content delivery layer; the admin is
   only an editing client. Any frontend or stack can consume the content.
-- **Rich field types** — text, e-mail, textarea, number, boolean, select, date,
-  relation, media, media-list and list.
+- **Rich field types** — text, e-mail, textarea, richtext (Markdown),
+  number, boolean, select, date, relation, media, media-list, list and
+  object-list (array of objects).
 - **Content localization (i18n)** — localized fields stored per locale
   (`name_pt`, `name_en`, ...) with nested API/form values.
 - **Relations** — `one-to-one`, `one-to-many` and `many-to-many`, with cascade
@@ -40,8 +41,8 @@ consumed by any frontend.
 - **Authentication** — opaque cookie sessions (no JWT), rotating refresh tokens,
   user management and CSRF protection for unsafe requests.
 - **Media uploads** — type/size validation, safe file serving and media lists.
-- **Backups** — consistent SQLite snapshot plus assets in a single archive, with
-  restore and an optional periodic scheduler.
+- **Backups** — collection schemas, a consistent SQLite snapshot and assets in
+  a single archive, with restore and an optional periodic scheduler.
 
 ## Stack / requirements
 
@@ -61,8 +62,8 @@ Peer dependencies: `waku`, `react`, `react-dom`.
 ### Create a new project (recommended)
 
 The fastest way to start is the official starter. It generates a Waku app with
-the admin panel, REST API, auth, media, backups, SQLite configuration, a small
-todos example app and agent skills already wired up.
+the admin panel, REST API, auth, media, backups, SQLite configuration, a
+field-showcase example app and agent skills already wired up.
 
 ```sh
 npm create start-serenojs@latest my-app
@@ -121,6 +122,7 @@ export default defineCmsConfig({
   media: { path: "/media" },
   files: { path: "/files" },
   backup: { path: "/backup", enabled: true, intervalHours: 24, keep: 10 },
+  schemas: { path: "src/schemas" },
   db: { path: ".data/admin.db" },
 });
 ```
@@ -221,6 +223,7 @@ can render them directly. For localized content, parse the nested values:
 | `backup.enabled` | `true` | Enable the periodic backup scheduler |
 | `backup.intervalHours` | `24` | Scheduler interval |
 | `backup.keep` | `10` | Number of stored backups to keep |
+| `schemas.path` | `"src/schemas"` | Host directory where restore writes the schema modules |
 | `db.path` | `".data/admin.db"` | SQLite file path |
 
 The package also reads these environment variables:
@@ -312,6 +315,7 @@ Available icons: `archive`, `box`, `fileText`, `folder`, `grid`, `image`,
 | `relation` | `{ to, type }?` | `relation` | Target collection and relation type |
 | `accept` | `string[]?` | `media`, `media-list` | MIME types and/or extensions |
 | `maxSize` | `number?` | `media`, `media-list` | Maximum upload size in bytes |
+| `fields` | `FieldDef[]?` | `object-list` | Subfields of each stored object |
 
 ### Field types
 
@@ -320,6 +324,7 @@ Available icons: `archive`, `box`, `fileText`, `folder`, `grid`, `image`,
 | `text` | string | yes | Single-line text |
 | `email` | string | yes | Validated e-mail |
 | `textarea` | string | yes | Multi-line text |
+| `richtext` | string (Markdown) | yes | Markdown editor with toolbar and sanitized preview |
 | `number` | number | no | Uses `min`/`max` |
 | `boolean` | boolean | no | Stored as INTEGER `0`/`1` |
 | `select` | string | no | Requires `options` |
@@ -328,6 +333,12 @@ Available icons: `archive`, `box`, `fileText`, `folder`, `grid`, `image`,
 | `media` | string URL | no | One upload (`/files/...` or `/images/...`) |
 | `media-list` | `{ url, alt?, primary? }[]` | no | Ordered list; at most one `primary` |
 | `list` | string[] | yes | Ordered list of short strings |
+| `object-list` | `Record<string, FieldValue>[]` | no | Ordered list of objects built from `fields` |
+
+`object-list` subfields accept `text`, `email`, `textarea`, `number`,
+`boolean`, `select`, `date` and `list`. Relations, media and nested
+`object-list` fields are rejected inside an item. The stored value is JSON in a
+TEXT column, so API clients send and receive a plain array of objects.
 
 Set `localized: false` on a `text` field to keep it language-independent (for
 example a slug).
@@ -347,9 +358,11 @@ example a slug).
 
 ### Content localization
 
-- Localized by default: `text`, `textarea`, `email`, `list`.
+- Localized by default: `text`, `textarea`, `richtext`, `email`, `list`.
 - Never localized: `number`, `boolean`, `date`, `select`, `relation`, `media`,
   `media-list`.
+- `object-list` is not localized by default; set `localized: true` to store one
+  array per locale. Its subfields are structural and never localized.
 - Storage uses one column per locale: `title_pt`, `title_en`, etc.
 - API and form values are nested:
 
@@ -485,10 +498,12 @@ extensions are always blocked. The default maximum size is 10 MB unless
 | `PUT` | `/backup` | Restore a raw `.serenojs` archive body |
 | `DELETE` | `/backup?name=<file>` | Delete a stored backup |
 
-All backup endpoints require authentication. A backup contains a consistent
-SQLite snapshot plus files under `public/images` and `public/files`. Restoring
+All backup endpoints require authentication. A backup contains the collection
+schemas (`src/schemas`), a consistent SQLite snapshot plus files under
+`public/images` and `public/files`. Restoring rewrites the schema modules,
 replaces the live tables in a transaction and rewrites assets; it may invalidate
-the current session.
+the current session. Backups created by older versions without embedded schemas
+have their descriptors reconstructed from the database tables.
 
 ## API examples
 
@@ -609,13 +624,17 @@ curl -b cookies.txt -X PUT "http://localhost:3000/backup" --data-binary @backup.
 | `@eutobias/serenojs/config` | `defineCmsConfig`, `CollectionDef`, `FieldDef` and related types |
 | `@eutobias/serenojs/runtime` | `configureCms`, `getCmsConfig`, `getCollections` (server) |
 | `@eutobias/serenojs/server` | `createCmsMiddleware` |
-| `@eutobias/serenojs/ui` | Base UI components (`Box`, `Text`, `Button`, ...) |
+| `@eutobias/serenojs/ui` | Base UI components (`Box`, `Text`, `Button`, ...) and client-only `MarkdownPreview` |
 
 ## Notes
 
 - The admin UI ships an English/Portuguese (BR) language selector. English is
   the default; the choice is stored in `localStorage`. Schema labels are not
   translated.
+- `MarkdownPreview` from `@eutobias/serenojs/ui` renders a `richtext` value as
+  sanitized HTML (`marked` + `dompurify`, client-only). Style the
+  `.serenojs-markdown` container in the host; the starter CSS has a ready-made
+  block to copy.
 - The admin SPA is prebuilt (`admin-dist/`); host Tailwind does not need to scan
   the package.
 - The package is server-first: `dist/core/*.server.js` imports `node:sqlite`

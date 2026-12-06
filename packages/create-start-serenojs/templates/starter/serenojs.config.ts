@@ -1,6 +1,6 @@
 import { defineCmsConfig } from "@eutobias/serenojs/config";
 
-import { collections } from "./src/schemas";
+import { collections, schemaTitle } from "./src/schemas";
 import { defaultLocale, locales } from "./src/schemas/locales";
 
 /**
@@ -8,7 +8,7 @@ import { defaultLocale, locales } from "./src/schemas/locales";
  * mounted by `src/middleware/serenojs.ts` at the paths below.
  */
 export default defineCmsConfig({
-  title: "SerenoJS",
+  title: schemaTitle,
   collections,
   locales,
   defaultLocale,
@@ -28,5 +28,6 @@ export default defineCmsConfig({
     intervalHours: Number(process.env.ADMIN_BACKUP_INTERVAL_HOURS ?? "24"),
     keep: Number(process.env.ADMIN_BACKUP_KEEP ?? "10"),
   },
+  schemas: { path: "src/schemas" },
   db: { path: process.env.ADMIN_DB_PATH ?? ".data/admin.db" },
 });

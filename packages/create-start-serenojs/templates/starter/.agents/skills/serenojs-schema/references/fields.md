@@ -9,7 +9,7 @@ source: `src/core/types.ts`). Common props first, then per-type options.
 |---|---|---|
 | `name` | `string` | stable id, API key, column name |
 | `label` | `string` | admin label; not translated by the UI language selector |
-| `type` | `FieldType` | one of the 11 below |
+| `type` | `FieldType` | one of the 13 below |
 | `required?` | `boolean` | per-locale for localized fields |
 | `placeholder?` | `string` | input placeholder |
 | `help?` | `string` | helper text under the field |
@@ -73,6 +73,15 @@ Date input, stored as a `TEXT` string (ISO `YYYY-MM-DD`). Not localized.
 { name: "dueDate", label: "Prazo", type: "date" }
 ```
 
+### richtext
+Markdown stored as a plain string in a `TEXT` column. The admin renders a
+textarea with the GitHub markdown toolbar and a sanitized live preview. The
+stored value remains Markdown; the host decides how to render it. Localized by
+default.
+```ts
+{ name: "body", label: "Corpo", type: "richtext" }
+```
+
 ### relation
 Reference to another collection. Requires `relation: { to, type }`. Not localized.
 - `type`: `"one-to-one"` | `"one-to-many"` | `"many-to-many"`.
@@ -110,12 +119,30 @@ array. Localized by default.
 { name: "highlights", label: "Destaques", type: "list" }
 ```
 
+### object-list
+Ordered array of objects (JSON in a `TEXT` column). Each object is built from
+the subfields in `fields`. Supported subfields: `text`, `email`, `textarea`,
+`number`, `boolean`, `select`, `date` and `list`; relations, media and nested
+`object-list` are rejected. Not localized by default (set `localized: true` for
+one array per locale).
+```ts
+{
+  name: "links",
+  label: "Links",
+  type: "object-list",
+  fields: [
+    { name: "label", label: "Rótulo", type: "text", required: true },
+    { name: "url", label: "URL", type: "text" },
+  ],
+}
+```
+
 ## Localization defaults
 
 | default | types |
 |---|---|
-| localized | `text`, `textarea`, `email`, `list` |
-| not localized | `number`, `boolean`, `date`, `select`, `relation`, `media`, `media-list` |
+| localized | `text`, `textarea`, `richtext`, `email`, `list` |
+| not localized | `number`, `boolean`, `date`, `select`, `relation`, `media`, `media-list`, `object-list` |
 
 Override with `localized: true/false` on any field. Localized columns are
 `<name>_<locale>` and required is checked for every locale.

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import { relationIsMany } from "../../core/schema.js";
 import { isImageUrl } from "../../core/media.js";
-import type { FieldDef, FieldValue, MediaItem, RelationOption } from "../../core/types.js";
+import type { FieldDef, FieldValue, MediaItem, ObjectItem, RelationOption } from "../../core/types.js";
 import { Badge } from "../badge.js";
 import { Box } from "../box.js";
 import { Text } from "../text.js";
@@ -72,6 +72,18 @@ export function renderFieldValue(
         ))}
         {items.length > 2 ? <Badge tone="gray">+{items.length - 2}</Badge> : null}
       </Box>
+    );
+  }
+
+  if (field.type === "object-list") {
+    const items = Array.isArray(value) ? (value as ObjectItem[]) : [];
+    if (items.length === 0) {
+      return <Text as="span" size="caption" className="text-gray-300">—</Text>;
+    }
+    return (
+      <Badge tone="gray">
+        {translate(locale, "list.count", { count: items.length })}
+      </Badge>
     );
   }
 

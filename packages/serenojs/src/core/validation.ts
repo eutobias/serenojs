@@ -8,9 +8,11 @@ import { isMediaUrl } from "./media.js";
 import type {
   CollectionDef,
   FieldDef,
+  FieldType,
   FieldValue,
   LocalizedValue,
   MediaItem,
+  ObjectItem,
 } from "./types.js";
 
 export type ValidationResult = {
@@ -20,6 +22,18 @@ export type ValidationResult = {
 };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Types accepted inside an `object-list` item. */
+const OBJECT_SUBFIELD_TYPES = new Set<FieldType>([
+  "text",
+  "email",
+  "textarea",
+  "number",
+  "boolean",
+  "select",
+  "date",
+  "list",
+]);
 
 function asRecord(input: unknown): Record<string, unknown> {
   if (input && typeof input === "object" && !Array.isArray(input)) {
@@ -145,6 +159,63 @@ function coerceField(
         return { error: "Adicione ao menos um item." };
       }
       return { value: items };
+    }
+    case "object-list": {
+      const subfields = field.fields ?? [];
+      if (subfields.length === 0) {
+        return { error: "Campo sem subcampos definidos." };
+      }
+      const source =
+        raw === null || raw === undefined
+          ? []
+          : Array.isArray(raw)
+            ? raw
+            : null;
+      if (source === null) {
+        return { error: "Envie uma lista de itens." };
+      }
+      const items: ObjectItem[] = [];
+      for (let index = 0; index < source.length; index += 1) {
+        const entry = source[index];
+        if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+          return { error: `Item ${index + 1}: valor inválido.` };
+        }
+        const record = entry as Record<string, unknown>;
+        const item: ObjectItem = {};
+        for (const subfield of subfields) {
+          if (!OBJECT_SUBFIELD_TYPES.has(subfield.type)) {
+            return {
+              error: `Item ${index + 1} — ${subfield.label}: tipo de subcampo não suportado (${subfield.type}).`,
+            };
+          }
+          const present = Object.prototype.hasOwnProperty.call(
+            record,
+            subfield.name,
+          );
+          const result = coerceField(
+            subfield,
+            present ? record[subfield.name] : fieldDefault(subfield),
+          );
+          if ("error" in result) {
+            return {
+              error: `Item ${index + 1} — ${subfield.label}: ${result.error}`,
+            };
+          }
+          item[subfield.name] = result.value;
+        }
+        items.push(item);
+      }
+      if (field.required && items.length === 0) {
+        return { error: "Adicione ao menos um item." };
+      }
+      return { value: items };
+    }
+    case "richtext": {
+      const value = raw === null || raw === undefined ? "" : String(raw);
+      if (!value.trim() && field.required) {
+        return { error: "Campo obrigatório." };
+      }
+      return { value };
     }
     case "email": {
       const value = raw === null || raw === undefined ? "" : String(raw).trim();

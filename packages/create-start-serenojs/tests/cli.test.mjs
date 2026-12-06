@@ -52,7 +52,7 @@ test("scaffolds a project without installing or initializing git", async () => {
   );
 
   assert.equal(pkg.name, "my-app");
-  assert.equal(pkg.dependencies["@eutobias/serenojs"], "^0.1.0");
+  assert.equal(pkg.dependencies["@eutobias/serenojs"], "^0.1.4");
   assert.equal(pkg.devDependencies?.tailwindcss, undefined);
   assert.equal(pkg.dependencies?.["react-icons"], undefined);
   assert.equal(
@@ -65,8 +65,9 @@ test("scaffolds a project without installing or initializing git", async () => {
   await stat(join(target, ".gitignore"));
   await stat(join(target, "README.md"));
   await stat(join(target, "serenojs.config.ts"));
-  await stat(join(target, "src", "schemas", "todos.ts"));
+  await stat(join(target, "src", "schemas", "showcase.ts"));
   await stat(join(target, "src", "pages", "index.tsx"));
+  await stat(join(target, "public", "images", "showcase.svg"));
   await stat(
     join(target, ".agents", "skills", "serenojs-schema", "SKILL.md"),
   );
@@ -85,7 +86,8 @@ test("scaffolds a project without installing or initializing git", async () => {
     join(target, "src", "pages", "index.tsx"),
     "utf8",
   );
-  assert.equal(page.includes("@eutobias/serenojs/ui"), false);
+  assert.equal(page.includes("@eutobias/serenojs/ui"), true);
+  assert.equal(page.includes("MarkdownPreview"), true);
 
   await stat(join(target, "src", "styles.css"));
   await assert.rejects(stat(join(target, "gitignore")));
