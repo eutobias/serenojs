@@ -12,6 +12,8 @@ export const REFRESH_COOKIE = "serenojs_refresh";
 export type AuthUser = {
   id: number;
   email: string;
+  /** True while the account still uses a password that was never changed in the DB. */
+  mustChangePassword: boolean;
 };
 
 /** Admin-facing user record (no password/hash). */

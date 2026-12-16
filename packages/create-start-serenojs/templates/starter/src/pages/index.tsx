@@ -65,6 +65,16 @@ function isImage(url: string): boolean {
   return /\.(png|jpe?g|gif|webp|avif|svg)(\?|$)/i.test(url);
 }
 
+function safeLinkUrl(value: string | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 async function readShowcase(): Promise<ShowcaseItem[]> {
   const response = await fetch("/api/showcase?limit=100");
   if (!response.ok) throw new Error(`Request failed: ${response.status}`);
@@ -386,17 +396,20 @@ export default function ShowcasePage() {
                       "—"
                     ) : (
                       <ul className="object-links">
-                        {(item.links ?? []).map((link, index) => (
-                          <li key={`${link.label}-${index}`}>
-                            {link.url ? (
-                              <a href={link.url} target="_blank" rel="noreferrer">
-                                {link.label}
-                              </a>
-                            ) : (
-                              link.label
-                            )}
-                          </li>
-                        ))}
+                        {(item.links ?? []).map((link, index) => {
+                          const href = safeLinkUrl(link.url);
+                          return (
+                            <li key={`${link.label}-${index}`}>
+                              {href ? (
+                                <a href={href} target="_blank" rel="noreferrer">
+                                  {link.label}
+                                </a>
+                              ) : (
+                                link.label
+                              )}
+                            </li>
+                          );
+                        })}
                       </ul>
                     )}
                   </Field>

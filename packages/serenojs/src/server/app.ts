@@ -6,13 +6,15 @@
  * auth, media, uploads and backups) are answered here; everything else falls
  * through to the host's Waku pages.
  */
+import { randomBytes } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
-import { extname, join, normalize, resolve } from "node:path";
+import { extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import { dirname } from "node:path";
 
 import { Hono, type Context, type MiddlewareHandler } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 
 import { getCollection } from "../core/schema.js";
@@ -34,6 +36,7 @@ import { coerceInput } from "../core/validation.js";
 import { itemLabel } from "../core/schema.js";
 import { contentTypeFor, readUpload } from "../core/media.server.js";
 import { MediaError, deleteByUrl, saveUpload } from "../core/media.server.js";
+import { DEFAULT_MAX_SIZE } from "../core/media.js";
 import {
   BackupError,
   createBackup,
@@ -57,6 +60,7 @@ import {
 import type { AuthUser, UserSummary } from "../auth/config.js";
 import { readBody } from "../auth/http.server.js";
 import { createUser, deleteUser, getUser, listUsers, updateUser } from "../auth/users.server.js";
+import { checkRateLimit, clientIp, rateLimitResponse } from "./rate-limit.server.js";
 
 const ADMIN_ASSETS_PREFIX = "/_serenojs/admin";
 /**
@@ -375,7 +379,8 @@ auth.post("/login", async (c) => {
   const body = await readBody(c.req.raw);
   const email = String(body.email ?? "").trim();
   const password = String(body.password ?? "");
-  const user = email && password ? verifyCredentials(email, password) : null;
+  const user =
+    email && password ? await verifyCredentials(email, password) : null;
   if (!user) return jsonError("E-mail ou senha inválidos.", 401);
 
   setAuthCookies(c, createSession(user.id));
@@ -407,7 +412,7 @@ auth.get("/me", requireAuth, (c) => c.json({ user: c.get("user") }));
 auth.get("/users", requireAuth, (c) => c.json({ users: listUsers() }));
 
 auth.post("/users", requireAuth, async (c) => {
-  const result = createUser(await readBody(c.req.raw));
+  const result = await createUser(await readBody(c.req.raw));
   if (!result.ok) {
     return Response.json({ message: "Dados inválidos.", errors: result.errors }, { status: 422 });
   }
@@ -429,7 +434,7 @@ auth.get("/users/:id", requireAuth, (c) => {
 async function updateUserHandler(c: Context<Env>): Promise<Response> {
   const id = userId(c);
   if (id === null) return jsonError("ID inválido.", 400);
-  const result = updateUser(id, await readBody(c.req.raw));
+  const result = await updateUser(id, await readBody(c.req.raw));
   if (result === null) return jsonError("Usuário não encontrado.", 404);
   if (!result.ok) {
     return Response.json({ message: "Dados inválidos.", errors: result.errors }, { status: 422 });
@@ -467,30 +472,53 @@ function resolveMediaField(collection: CollectionDef | undefined, name: string) 
 const media = new Hono<Env>();
 media.use("*", requireAuth);
 
-media.post("/", async (c) => {
-  const url = new URL(c.req.url);
-  const field = resolveMediaField(
-    getCollection(url.searchParams.get("collection") ?? ""),
-    url.searchParams.get("field") ?? "",
-  );
-  if (!field) return jsonError("Campo de mídia não encontrado.", 400);
+const MEDIA_MULTIPART_OVERHEAD = 64 * 1024;
 
-  let form: FormData;
-  try {
-    form = await c.req.formData();
-  } catch {
-    return jsonError("Upload inválido.", 400);
-  }
-  const file = form.get("file");
-  if (!(file instanceof File)) return jsonError("Nenhum arquivo enviado.", 400);
+media.post(
+  "/",
+  async (c, next) => {
+    const url = new URL(c.req.url);
+    const field = resolveMediaField(
+      getCollection(url.searchParams.get("collection") ?? ""),
+      url.searchParams.get("field") ?? "",
+    );
+    if (!field) return jsonError("Campo de mídia não encontrado.", 400);
+    const maxSize = (field.maxSize ?? DEFAULT_MAX_SIZE) + MEDIA_MULTIPART_OVERHEAD;
+    const limit = bodyLimit({
+      maxSize,
+      onError: () =>
+        jsonError(
+          `Arquivo maior que o limite de ${((field.maxSize ?? DEFAULT_MAX_SIZE) / 1024 / 1024).toFixed(1)} MB.`,
+          413,
+        ),
+    });
+    return limit(c, next);
+  },
+  async (c) => {
+    const url = new URL(c.req.url);
+    const field = resolveMediaField(
+      getCollection(url.searchParams.get("collection") ?? ""),
+      url.searchParams.get("field") ?? "",
+    );
+    if (!field) return jsonError("Campo de mídia não encontrado.", 400);
 
-  try {
-    return c.json({ media: await saveUpload(file, field) }, 201);
-  } catch (error) {
-    if (error instanceof MediaError) return jsonError(error.message, error.status);
-    throw error;
-  }
-});
+    let form: FormData;
+    try {
+      form = await c.req.formData();
+    } catch {
+      return jsonError("Upload inválido.", 400);
+    }
+    const file = form.get("file");
+    if (!(file instanceof File)) return jsonError("Nenhum arquivo enviado.", 400);
+
+    try {
+      return c.json({ media: await saveUpload(file, field) }, 201);
+    } catch (error) {
+      if (error instanceof MediaError) return jsonError(error.message, error.status);
+      throw error;
+    }
+  },
+);
 
 media.delete("/", (c) => {
   const target = new URL(c.req.url).searchParams.get("url");
@@ -617,13 +645,30 @@ function runtimePayload() {
   };
 }
 
-function adminHeaders(): HeadersInit {
+function adminHeaders(nonce: string): HeadersInit {
   const config = getCmsConfig();
+  const csp = [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}'`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self'",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join("; ");
   return {
     "Content-Type": "text/html; charset=utf-8",
     "Cache-Control": "no-store",
+    "Content-Security-Policy": csp,
+    "Referrer-Policy": "no-referrer",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
     ...(config.admin.noindex
-      ? { "X-Robots-Tag": "noindex, nofollow", "X-Frame-Options": "SAMEORIGIN" }
+      ? { "X-Robots-Tag": "noindex, nofollow" }
       : {}),
   };
 }
@@ -637,23 +682,51 @@ function serveAdminIndex(): Response {
     );
   }
   const config = getCmsConfig();
+  const nonce = randomBytes(16).toString("base64url");
   const payload = JSON.stringify(runtimePayload()).replace(/</g, "\\u003c");
   const html = template
     .replaceAll("__SERENOJS_CONFIG__", payload)
-    .replaceAll("%SERENOJS_TITLE%", config.title);
-  return new Response(html, { headers: adminHeaders() });
+    .replaceAll("%SERENOJS_TITLE%", config.title)
+    .replaceAll("<script>", `<script nonce="${nonce}">`);
+  return new Response(html, { headers: adminHeaders(nonce) });
 }
 
 function buildApp(): Hono<Env> {
   const root = new Hono<Env>();
+
+root.use("*", async (c, next) => {
+  const config = getCmsConfig();
+  const result = checkRateLimit(
+    clientIp(c, config.rateLimit.trustProxy),
+    config.rateLimit,
+  );
+  if (!result.allowed) return rateLimitResponse(result);
+  return next();
+});
+
+root.use("*", async (c, next) => {
+  const config = getCmsConfig();
+  const path = c.req.path;
+  const isMedia =
+    path === config.media.path || path.startsWith(`${config.media.path}/`);
+  if (isMedia) return next();
+  const limit = bodyLimit({
+    maxSize: config.bodyLimit.maxSize,
+    onError: () => jsonError("Corpo da requisição muito grande.", 413),
+  });
+  return limit(c, next);
+});
 
 // Admin SPA assets live at a fixed internal path so history routing works at
 // any configured admin mount path.
 root.get(`${ADMIN_ASSETS_PREFIX}/*`, (c) => {
   if (!getCmsConfig().admin.enabled) return new Response("Not found", { status: 404 });
   const relative = c.req.path.slice(ADMIN_ASSETS_PREFIX.length).replace(/^\/+/, "");
-  const target = normalize(join(adminDist(), relative));
-  if (!target.startsWith(normalize(adminDist()))) return new Response("Not found", { status: 404 });
+  const distRoot = normalize(adminDist());
+  const target = normalize(join(distRoot, relative));
+  if (!target.startsWith(`${distRoot}${sep}`)) {
+    return new Response("Not found", { status: 404 });
+  }
   try {
     if (!statSync(target).isFile()) return new Response("Not found", { status: 404 });
     const data = readFileSync(target);
@@ -723,13 +796,22 @@ export function createCmsMiddleware(config: CmsConfig) {
   startBackupScheduler();
 
   const app = buildApp();
-  const handler = app.fetch.bind(app);
+  const handler = (request: Request, env?: unknown) =>
+    app.fetch(request, env as never);
 
   return (_opts?: unknown): MiddlewareHandler => {
     return async (c, next) => {
       const path = new URL(c.req.url).pathname;
-      if (!owns(path)) return next();
-      return handler(c.req.raw);
+      if (owns(path)) return handler(c.req.raw, c.env);
+
+      // Non-CMS routes bypass `app`, so apply the shared limiter here too.
+      const config = getCmsConfig();
+      const result = checkRateLimit(
+        clientIp(c, config.rateLimit.trustProxy),
+        config.rateLimit,
+      );
+      if (!result.allowed) return rateLimitResponse(result);
+      return next();
     };
   };
 }

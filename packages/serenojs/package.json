@@ -78,8 +78,8 @@
   "dependencies": {
     "@github/markdown-toolbar-element": "^2.2.3",
     "dompurify": "^3.5.1",
-    "hono": "^4.12.14",
-    "marked": "^18.4.0",
+    "hono": "^4.13.27",
+    "marked": "^18.4.2",
     "react-icons": "^5.7.0"
   },
   "publishConfig": {

@@ -47,7 +47,16 @@ test("serves the admin shell and assets at the configured path", { skip: !hasAdm
   assert.equal(shell.status, 200);
   assert.match(shell.headers.get("content-type"), /text\/html/);
   assert.equal(shell.headers.get("x-robots-tag"), "noindex, nofollow");
+  assert.equal(shell.headers.get("x-frame-options"), "DENY");
+  assert.equal(shell.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(shell.headers.get("referrer-policy"), "no-referrer");
+  assert.match(shell.headers.get("permissions-policy"), /camera=\(\)/);
+  const csp = shell.headers.get("content-security-policy");
+  assert.match(csp, /frame-ancestors 'none'/);
+  const nonce = /'nonce-([^']+)'/.exec(csp)?.[1];
+  assert.ok(nonce);
   const html = await shell.text();
+  assert.match(html, new RegExp(`<script nonce="${nonce}">`));
   assert.match(html, /<title>SerenoJS Admin<\/title>/);
   assert.match(html, /window\.__SERENOJS__ = \{/);
   assert.match(html, /"title":"SerenoJS Admin"/);

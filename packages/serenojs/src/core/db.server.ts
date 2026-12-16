@@ -16,7 +16,7 @@ import { DatabaseSync } from "node:sqlite";
 
 import { emptyValues, getCollections, tableName } from "./schema.js";
 import { collectionLocales, isLocalizedField } from "./schema.js";
-import { hashPassword } from "../auth/password.server.js";
+import { hashPasswordSync } from "../auth/password.server.js";
 import type {
   CollectionDef,
   FieldDef,
@@ -107,10 +107,19 @@ function migrateAuth(db: DatabaseSync): void {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       email TEXT NOT NULL UNIQUE,
       password_hash TEXT NOT NULL,
+      password_changed_at TEXT,
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
       updated_at TEXT NOT NULL DEFAULT (datetime('now'))
     )`,
   );
+  const authUserColumns = new Set(
+    (db.prepare(`PRAGMA table_info(auth_users)`).all() as { name: string }[]).map(
+      (row) => row.name,
+    ),
+  );
+  if (!authUserColumns.has("password_changed_at")) {
+    db.exec(`ALTER TABLE auth_users ADD COLUMN password_changed_at TEXT`);
+  }
   db.exec(
     `CREATE TABLE IF NOT EXISTS auth_tokens (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -154,7 +163,7 @@ function seedAuth(db: DatabaseSync): void {
   const password = process.env.ADMIN_PASSWORD ?? "admin123";
   db.prepare(
     `INSERT INTO auth_users (email, password_hash) VALUES (?, ?)`,
-  ).run(email, hashPassword(password));
+  ).run(email, hashPasswordSync(password));
 }
 
 function migrate(db: DatabaseSync): void {

@@ -57,6 +57,16 @@ export type CmsConfig = {
   /** Host directory where restore writes the restored schema modules. */
   schemas?: { path?: string };
   db?: { path?: string };
+  /** Maximum request body size in bytes for CMS routes. Default: 10 MiB. */
+  bodyLimit?: { maxSize?: number };
+  /** Per-IP request limit applied to every route. Default: 600 req/min. */
+  rateLimit?: {
+    enabled?: boolean;
+    max?: number;
+    windowSeconds?: number;
+    /** Trust `X-Forwarded-For`/`X-Real-IP`/`CF-Connecting-IP` even behind a non-loopback proxy. */
+    trustProxy?: boolean;
+  };
 };
 
 export type ResolvedCmsConfig = {
@@ -77,6 +87,13 @@ export type ResolvedCmsConfig = {
   };
   schemas: { path: string };
   db: { path: string };
+  bodyLimit: { maxSize: number };
+  rateLimit: {
+    enabled: boolean;
+    max: number;
+    windowSeconds: number;
+    trustProxy: boolean;
+  };
 };
 
 export const DEFAULT_LOCALES: LocaleDef[] = [
@@ -116,6 +133,26 @@ export function resolveCmsConfig(config: CmsConfig): ResolvedCmsConfig {
     },
     schemas: { path: config.schemas?.path ?? "src/schemas" },
     db: { path: config.db?.path ?? ".data/admin.db" },
+    bodyLimit: {
+      maxSize:
+        Number.isFinite(config.bodyLimit?.maxSize) &&
+        (config.bodyLimit?.maxSize ?? 0) > 0
+          ? Math.floor(config.bodyLimit!.maxSize!)
+          : 10 * 1024 * 1024,
+    },
+    rateLimit: {
+      enabled: config.rateLimit?.enabled !== false,
+      max:
+        Number.isFinite(config.rateLimit?.max) && (config.rateLimit?.max ?? 0) > 0
+          ? Math.floor(config.rateLimit!.max!)
+          : 600,
+      windowSeconds:
+        Number.isFinite(config.rateLimit?.windowSeconds) &&
+        (config.rateLimit?.windowSeconds ?? 0) > 0
+          ? config.rateLimit!.windowSeconds!
+          : 60,
+      trustProxy: config.rateLimit?.trustProxy === true,
+    },
   };
 }
 

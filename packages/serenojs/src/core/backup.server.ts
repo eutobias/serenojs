@@ -165,9 +165,15 @@ function inspectBackup(buffer: Buffer): { createdAt: string; assets: number } {
 }
 
 function parsePayload(buffer: Buffer): BackupPayload {
+  const maxOutputLength = Math.max(
+    20 * 1024 * 1024,
+    getCmsConfig().bodyLimit.maxSize * 10,
+  );
   let json: unknown;
   try {
-    json = JSON.parse(gunzipSync(buffer).toString("utf8"));
+    json = JSON.parse(
+      gunzipSync(buffer, { maxOutputLength }).toString("utf8"),
+    );
   } catch {
     throw new BackupError("Arquivo de backup inválido ou corrompido.");
   }

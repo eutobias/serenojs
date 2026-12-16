@@ -12,8 +12,14 @@ import { useI18n } from "./i18n.js";
 function nextTarget(): string {
   if (typeof window === "undefined") return "/admin";
   const next = new URLSearchParams(window.location.search).get("next");
-  // Only allow internal paths.
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/admin";
+  if (!next || !next.startsWith("/") || next.startsWith("//")) return "/admin";
+  try {
+    const url = new URL(next, window.location.origin);
+    if (url.origin !== window.location.origin) return "/admin";
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return "/admin";
+  }
 }
 
 export const LoginForm = ({ onSuccess }: { onSuccess?: () => void }) => {

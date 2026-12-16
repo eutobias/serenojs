@@ -22,6 +22,13 @@ test("applies the documented defaults", () => {
   assert.equal(config.backup.intervalHours, 24);
   assert.equal(config.backup.keep, 10);
   assert.equal(config.db.path, ".data/admin.db");
+  assert.deepEqual(config.bodyLimit, { maxSize: 10 * 1024 * 1024 });
+  assert.deepEqual(config.rateLimit, {
+    enabled: true,
+    max: 600,
+    windowSeconds: 60,
+    trustProxy: false,
+  });
 });
 
 test("normalizes mount paths", () => {
@@ -52,6 +59,8 @@ test("honors explicit switches and overrides", () => {
     admin: { enabled: false, noindex: false },
     backup: { enabled: false, intervalHours: 6, keep: 3 },
     db: { path: "/tmp/custom.db" },
+    bodyLimit: { maxSize: 4096 },
+    rateLimit: { enabled: false, max: 10, windowSeconds: 30, trustProxy: true },
   });
 
   assert.equal(config.title, "Custom");
@@ -63,4 +72,11 @@ test("honors explicit switches and overrides", () => {
   assert.equal(config.backup.intervalHours, 6);
   assert.equal(config.backup.keep, 3);
   assert.equal(config.db.path, "/tmp/custom.db");
+  assert.deepEqual(config.bodyLimit, { maxSize: 4096 });
+  assert.deepEqual(config.rateLimit, {
+    enabled: false,
+    max: 10,
+    windowSeconds: 30,
+    trustProxy: true,
+  });
 });

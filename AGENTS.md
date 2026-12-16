@@ -124,6 +124,34 @@ relative imports only.
 - **Deletes cascade:** `deleteItem` removes join rows and nulls/clears
   references from other collections.
 
+## Security headers
+
+- Admin shell HTML is served with a per-response nonce CSP (`script-src 'self'
+  'nonce-...'`, `frame-ancestors 'none'`, `object-src 'none'`), `X-Frame-Options:
+  DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer` and
+  `Permissions-Policy`. The inline `window.__SERENOJS__` script gets the nonce.
+  `style-src` allows inline styles because React uses `style` props.
+
+## Rate limiting
+
+- CMS request bodies are capped at **10 MiB** by default (`config.bodyLimit.maxSize`,
+  bytes). Media uploads are exempt from that cap and use the field `maxSize`
+  (plus multipart overhead); backup restore gzip output is capped at
+  `max(20 MiB, bodyLimit.maxSize × 10)`. Starter env:
+  `ADMIN_BODY_LIMIT_MAX_BYTES`.
+- Every request that reaches the CMS middleware is limited per client IP with a
+  fixed window. Default: **600 requests / 60 s** (`config.rateLimit`).
+  Configure `max`, `windowSeconds`, `enabled` and `trustProxy`; the starter
+  exposes `ADMIN_RATE_LIMIT_ENABLED`, `ADMIN_RATE_LIMIT_MAX`,
+  `ADMIN_RATE_LIMIT_WINDOW_SECONDS`, `ADMIN_TRUST_PROXY`.
+- Buckets live in memory under a `globalThis` symbol (no DB writes, no
+  dependency). Process-local: resets on restart and is not shared across
+  instances.
+- IP comes from the socket address when available; loopback proxies and
+  `trustProxy: true` use the first `X-Forwarded-For` / `X-Real-IP` /
+  `CF-Connecting-IP`. Exceeding the limit returns `429` JSON with `Retry-After`.
+- Waku serves built static assets before middleware, so those are not counted.
+
 ## i18n
 
 ### Admin UI language (EN/PT)
@@ -167,6 +195,10 @@ owns the full flow.
 
 - **Default login.** First boot seeds **`admin@example.com` / `admin123`**
   (override `ADMIN_EMAIL` / `ADMIN_PASSWORD`). Visit the admin mount path.
+- **Password reminder.** Seeded admin starts with `password_changed_at = NULL`,
+  exposed as `user.mustChangePassword` on `/auth/me` and `/auth/login`. The admin
+  shell shows an amber banner linking to Users until the password is updated.
+  Changing a password sets `password_changed_at`; new users start already set.
 - **Tokens.** Random 256-bit strings; only their SHA-256 hash is stored in
   `auth_tokens`. Access TTL **30 min**, refresh TTL **24 h**.
 - **Rotation.** Every login/refresh deletes **all** tokens for the user and
