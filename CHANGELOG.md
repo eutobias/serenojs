@@ -2,6 +2,10 @@
 
 All notable changes to this project. Newest entry on top.
 
+### Changed — 2026-12-16
+
+- Added `scripts/version.mjs` and `version:patch`/`version:minor`/`version:major`/`version:bump` scripts that bump both published packages, update the starter dependency spec and refresh the lockfile without requiring a clean git tree.
+
 ### Security — 2026-12-16
 
 - Updated dependencies to clear all `pnpm audit`/OSV advisories: `react`/`react-dom`/`react-server-dom-webpack` 19.3.1, `hono` 4.13.27, `vite` 8.4.4, plus patched transitive `@hono/node-server`, `source-map-js`, `fast-uri` and `terser`.

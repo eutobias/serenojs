@@ -1,6 +1,6 @@
 {
   "name": "create-start-serenojs",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "description": "Scaffold a SerenoJS starter (Waku + @eutobias/serenojs).",
   "type": "module",
   "license": "MIT",

@@ -52,7 +52,7 @@ importers:
   packages/create-start-serenojs/templates/starter:
     dependencies:
       '@eutobias/serenojs':
-        specifier: workspace:^0.1.4
+        specifier: workspace:^0.1.5
         version: link:../../../serenojs
       hono:
         specifier: ^4.13.27

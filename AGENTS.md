@@ -37,7 +37,13 @@ pnpm build:package # tsc -> packages/serenojs/dist
 pnpm build:admin   # vite -> packages/serenojs/admin-dist
 pnpm test          # package tests (Node test runner)
 pnpm test:coverage # package tests + coverage report
+pnpm version:patch  # bump lib + create + starter spec + lockfile (also version:minor/major/version:bump x.y.z)
 ```
+
+`scripts/version.mjs` bumps `@eutobias/serenojs` and `create-start-serenojs` to the
+same version, updates the starter `workspace:^<version>` spec and refreshes
+`pnpm-lock.yaml` via `pnpm install --lockfile-only`. It works with a dirty git
+tree (no `pnpm version` git check) and does not commit or tag.
 
 No test runner and no linter are configured. Verify with `pnpm typegen` +
 `pnpm build` (or `tsc --noEmit` in both root and the package).
