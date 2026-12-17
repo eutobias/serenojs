@@ -28,6 +28,7 @@ type UserRow = {
   id: number;
   email: string;
   password_hash: string;
+  password_changed_at: string | null;
 };
 
 function generateToken(): string {
@@ -38,8 +39,16 @@ function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-function toAuthUser(row: { id: number; email: string }): AuthUser {
-  return { id: Number(row.id), email: String(row.email) };
+function toAuthUser(row: {
+  id: number;
+  email: string;
+  password_changed_at: string | null;
+}): AuthUser {
+  return {
+    id: Number(row.id),
+    email: String(row.email),
+    mustChangePassword: !row.password_changed_at,
+  };
 }
 
 function futureIso(ms: number): string {
@@ -67,18 +76,20 @@ function withWriteLock<T>(fn: () => T): T {
 
 export function findUserByEmail(email: string): UserRow | null {
   const row = getDb()
-    .prepare(`SELECT id, email, password_hash FROM auth_users WHERE email = ?`)
+    .prepare(
+      `SELECT id, email, password_hash, password_changed_at FROM auth_users WHERE email = ?`,
+    )
     .get(email) as UserRow | undefined;
   return row ?? null;
 }
 
-export function verifyCredentials(
+export async function verifyCredentials(
   email: string,
   password: string,
-): AuthUser | null {
+): Promise<AuthUser | null> {
   const row = findUserByEmail(email);
   if (!row) return null;
-  if (!verifyPassword(password, row.password_hash)) return null;
+  if (!(await verifyPassword(password, row.password_hash))) return null;
   return toAuthUser(row);
 }
 
@@ -115,13 +126,19 @@ export function getUserByAccessToken(accessToken: string): AuthUser | null {
   if (!accessToken) return null;
   const row = getDb()
     .prepare(
-      `SELECT u.id AS id, u.email AS email, t.access_expires_at AS access_expires_at
+      `SELECT u.id AS id, u.email AS email, u.password_changed_at AS password_changed_at,
+              t.access_expires_at AS access_expires_at
        FROM auth_tokens t
        JOIN auth_users u ON u.id = t.user_id
        WHERE t.access_token_hash = ?`,
     )
     .get(hashToken(accessToken)) as
-    | { id: number; email: string; access_expires_at: string }
+    | {
+        id: number;
+        email: string;
+        password_changed_at: string | null;
+        access_expires_at: string;
+      }
     | undefined;
 
   if (!row) return null;
@@ -143,13 +160,19 @@ export function rotateSession(
     const db = getDb();
     const row = db
       .prepare(
-        `SELECT u.id AS id, u.email AS email, t.refresh_expires_at AS refresh_expires_at
+        `SELECT u.id AS id, u.email AS email, u.password_changed_at AS password_changed_at,
+                t.refresh_expires_at AS refresh_expires_at
          FROM auth_tokens t
          JOIN auth_users u ON u.id = t.user_id
          WHERE t.refresh_token_hash = ?`,
       )
       .get(hash) as
-      | { id: number; email: string; refresh_expires_at: string }
+      | {
+          id: number;
+          email: string;
+          password_changed_at: string | null;
+          refresh_expires_at: string;
+        }
       | undefined;
 
     if (!row || isExpired(row.refresh_expires_at)) return null;

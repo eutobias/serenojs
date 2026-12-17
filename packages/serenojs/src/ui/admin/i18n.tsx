@@ -49,6 +49,9 @@ const en: Dictionary = {
   "common.no": "No",
   "common.language": "Language",
   "sidebar.openMenu": "Open menu",
+  "admin.passwordReminder":
+    "The initial admin password has not been changed yet. Change it in Users before exposing this admin panel.",
+  "admin.changePassword": "Change password",
 
   "app.unexpected": "Unexpected error.",
   "app.errorTitle": "Something went wrong",
@@ -217,6 +220,9 @@ const pt: Dictionary = {
   "common.yes": "Sim",
   "common.no": "Não",
   "common.language": "Idioma",
+  "admin.passwordReminder":
+    "A senha inicial do admin ainda não foi alterada. Altere-a em Usuários antes de expor este painel.",
+  "admin.changePassword": "Alterar senha",
   "sidebar.openMenu": "Abrir menu",
 
   "app.unexpected": "Erro inesperado.",

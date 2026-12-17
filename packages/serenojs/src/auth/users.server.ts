@@ -74,9 +74,9 @@ function asString(value: unknown): string {
   return value === null || value === undefined ? "" : String(value).trim();
 }
 
-export function createUser(
+export async function createUser(
   input: Record<string, unknown>,
-): MutationResult<UserSummary> {
+): Promise<MutationResult<UserSummary>> {
   const email = asString(input.email).toLowerCase();
   const password = String(input.password ?? "");
   const errors: Record<string, string> = {};
@@ -92,20 +92,24 @@ export function createUser(
 
   if (Object.keys(errors).length > 0) return { ok: false, errors };
 
+  const passwordHash = await hashPassword(password);
   const db = getDb();
   const result = db
-    .prepare(`INSERT INTO auth_users (email, password_hash) VALUES (?, ?)`)
-    .run(email, hashPassword(password));
+    .prepare(
+      `INSERT INTO auth_users (email, password_hash, password_changed_at)
+       VALUES (?, ?, datetime('now'))`,
+    )
+    .run(email, passwordHash);
 
   const user = getUser(Number(result.lastInsertRowid));
   if (!user) throw new Error("Falha ao ler o usuário recém-criado.");
   return { ok: true, value: user };
 }
 
-export function updateUser(
+export async function updateUser(
   id: number,
   input: Record<string, unknown>,
-): MutationResult<UserSummary> | null {
+): Promise<MutationResult<UserSummary> | null> {
   const existing = getUser(id);
   if (!existing) return null;
 
@@ -129,9 +133,12 @@ export function updateUser(
 
   const db = getDb();
   if (rawPassword) {
+    const passwordHash = await hashPassword(rawPassword);
     db.prepare(
-      `UPDATE auth_users SET email = ?, password_hash = ?, updated_at = datetime('now') WHERE id = ?`,
-    ).run(email, hashPassword(rawPassword), id);
+      `UPDATE auth_users
+       SET email = ?, password_hash = ?, password_changed_at = datetime('now'), updated_at = datetime('now')
+       WHERE id = ?`,
+    ).run(email, passwordHash, id);
     // A password change invalidates every existing session.
     db.prepare(`DELETE FROM auth_tokens WHERE user_id = ?`).run(id);
   } else {

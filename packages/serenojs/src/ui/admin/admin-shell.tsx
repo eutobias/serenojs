@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 
-import { useRouter } from "./router.js";
+import { Link, useRouter } from "./router.js";
 
 import type { AuthUser } from "../../auth/config.js";
 import type { CollectionDef } from "../../core/types.js";
@@ -98,6 +98,22 @@ export const AdminShell = ({ title, collections, user, children, onLoggedOut }: 
         </Box>
 
         <Box as="main" className="min-w-0 flex-1 flex-col">
+          {user.mustChangePassword ? (
+            <Box
+              role="status"
+              className="flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2.5"
+            >
+              <Text size="caption" className="font-medium text-amber-900">
+                {t("admin.passwordReminder")}
+              </Text>
+              <Link
+                to="/users"
+                className="text-xs font-semibold text-amber-900 underline hover:text-amber-950"
+              >
+                {t("admin.changePassword")}
+              </Link>
+            </Box>
+          ) : null}
           {children}
         </Box>
       </Box>

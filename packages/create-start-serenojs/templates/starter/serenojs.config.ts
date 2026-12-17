@@ -30,4 +30,13 @@ export default defineCmsConfig({
   },
   schemas: { path: "src/schemas" },
   db: { path: process.env.ADMIN_DB_PATH ?? ".data/admin.db" },
+  bodyLimit: {
+    maxSize: Number(process.env.ADMIN_BODY_LIMIT_MAX_BYTES ?? String(10 * 1024 * 1024)),
+  },
+  rateLimit: {
+    enabled: process.env.ADMIN_RATE_LIMIT_ENABLED !== "false",
+    max: Number(process.env.ADMIN_RATE_LIMIT_MAX ?? "600"),
+    windowSeconds: Number(process.env.ADMIN_RATE_LIMIT_WINDOW_SECONDS ?? "60"),
+    trustProxy: process.env.ADMIN_TRUST_PROXY === "true",
+  },
 });

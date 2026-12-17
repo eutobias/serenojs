@@ -231,3 +231,32 @@ test("rejects cross-origin writes to private collections", async () => {
   });
   assert.equal(response.status, 403);
 });
+
+test("flags the seeded admin password until it is changed", async () => {
+  const login = await request(
+    "/auth/login",
+    json({ email: "admin@test.local", password: "test-password" }),
+  );
+  const freshCookie = cookiesFrom(login);
+  const me = await request("/auth/me", { headers: { cookie: freshCookie } });
+  const user = (await me.json()).user;
+  assert.equal(user.mustChangePassword, true);
+
+  const changed = await request(`/auth/users/${user.id}`, {
+    method: "PATCH",
+    headers: { "content-type": "application/json", cookie: freshCookie },
+    body: JSON.stringify({ password: "changed-password" }),
+  });
+  assert.equal(changed.status, 200);
+
+  const relogin = await request(
+    "/auth/login",
+    json({ email: "admin@test.local", password: "changed-password" }),
+  );
+  assert.equal(relogin.status, 200);
+  const next = await request("/auth/me", {
+    headers: { cookie: cookiesFrom(relogin) },
+  });
+  const updated = (await next.json()).user;
+  assert.equal(updated.mustChangePassword, false);
+});
